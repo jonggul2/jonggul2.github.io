@@ -75,7 +75,7 @@
     .container.is-max-desktop { max-width: var(--fig-w); }
     .fig { max-width: var(--fig-w); margin-left: auto; margin-right: auto; }
     .prose, .col, .cap, .stat, h3.sub, pre.bib, .section-title { max-width: var(--text-w); margin-left: auto; margin-right: auto; }
-    .prose p { font-size: 1rem; line-height: 1.6; text-wrap: pretty; margin: 0; }
+    .prose p { font-size: 1rem; line-height: 1.6; text-align: justify; text-wrap: pretty; margin: 0; }
     .fig { margin-top: 1.25rem; }
     .section-title + .fig, .section-title + .apps, .headline + .fig, h3.sub + .fig { margin-top: 0; }
     .prose.content { margin-bottom: 0; }  /* Bulma adds 1.5rem under a non-last .content */
@@ -318,6 +318,7 @@
     .site-foot a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
     .copy.button { position: absolute; top: .6rem; right: .6rem; border-color: var(--rule); color: var(--muted); font-size: .8rem; }
     @media (max-width: 599px) {   /* phone layout; tablets (600-999) get the desktop layout */
+      .prose p { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 7 3 3; }   /* justified text in a narrow column: fewer wide gaps */
       pre.bib { padding: .6rem 1rem .9rem; } pre.bib, pre.bib code { font-size: .8rem; }   /* wraps instead of scrolling; no reserved band above the text */
       pre.bib .b0 { line-height: 2rem; padding-right: 4.5rem; margin-bottom: .1rem; }   /* first line sits beside the 2rem Copy button */
       .tabs-seg button { font-size: .875rem; padding: .3rem .5rem; min-height: 36px; }
