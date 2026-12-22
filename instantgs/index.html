@@ -1,0 +1,1900 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta name="color-scheme" content="only light">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>InstantGS: Redesigning 3D Gaussian Splatting for Subsecond Training</title>
+  <meta name="description" content="InstantGS optimizes a 3D Gaussian Splatting scene in under a second on a single GPU, without pretrained reconstruction models.">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Jongyoon Kim">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta property="og:title" content="InstantGS: Redesigning 3D Gaussian Splatting for Subsecond Training">
+  <meta property="og:description" content="Subsecond 3D Gaussian Splatting training on a single RTX 5090: 960–2,900× faster than 3DGS.">
+  <meta property="og:url" content="https://jonggul2.github.io/instantgs/">
+  <meta property="og:image" content="https://jonggul2.github.io/instantgs/static/images/race.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="720">
+  <meta property="og:image:alt" content="InstantGS, LiteGS, SAD-GS and 3DGS training side by side.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="citation_title" content="InstantGS: Redesigning 3D Gaussian Splatting for Subsecond Training">
+  <meta name="citation_author" content="Kim, Jongyoon">
+  <meta name="citation_author" content="Won, Jungdam">
+  <meta name="citation_publication_date" content="2026">
+  <link rel="canonical" href="https://jonggul2.github.io/instantgs/">
+  <link rel="preload" href="../assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- first-screen poster, one per layout (the JS sets the same file as the video poster) -->
+  <link rel="preload" href="static/hero/grid_pc.webp" as="image" media="(min-width: 600px)" fetchpriority="high">
+  <link rel="preload" href="static/hero/grid_m.webp" as="image" media="(max-width: 599px)" fetchpriority="high">
+  <!-- Bulma 0.9.4 (MIT, bulma.io): only the rules this page matches, inlined (was a 200 KB render-blocking file). -->
+  <style>.button{-moz-appearance:none;-webkit-appearance:none;align-items:center;border:1px solid transparent;border-radius:4px;box-shadow:none;display:inline-flex;font-size:1rem;height:2.5em;justify-content:flex-start;line-height:1.5;padding-bottom:calc(.5em - 1px);padding-left:calc(.75em - 1px);padding-right:calc(.75em - 1px);padding-top:calc(.5em - 1px);position:relative;vertical-align:top}.button:active,.button:focus{outline:0}.button{-webkit-touch-callout:none;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.content:not(:last-child),.title:not(:last-child){margin-bottom:1.5rem}body,h1,h2,h3,html,p,pre{margin:0;padding:0}h1,h2,h3{font-size:100%;font-weight:400}button,input{margin:0}html{box-sizing:border-box}*,::after,::before{box-sizing:inherit}img,video{height:auto;max-width:100%}html{background-color:#fff;font-size:16px;-moz-osx-font-smoothing:grayscale;-webkit-font-smoothing:antialiased;min-width:300px;overflow-x:hidden;overflow-y:scroll;text-rendering:optimizeLegibility;-webkit-text-size-adjust:100%;-moz-text-size-adjust:100%;text-size-adjust:100%}section{display:block}body,button,input{font-family:BlinkMacSystemFont,-apple-system,"Segoe UI",Roboto,Oxygen,Ubuntu,Cantarell,"Fira Sans","Droid Sans","Helvetica Neue",Helvetica,Arial,sans-serif}code,pre{-moz-osx-font-smoothing:auto;-webkit-font-smoothing:auto;font-family:monospace}body{color:#4a4a4a;font-size:1em;font-weight:400;line-height:1.5}a{color:#485fc7;cursor:pointer;text-decoration:none}a:hover{color:#363636}code{background-color:#f5f5f5;color:#da1039;font-size:.875em;font-weight:400;padding:.25em .5em .25em}img{height:auto;max-width:100%}span{font-style:inherit;font-weight:inherit}pre{-webkit-overflow-scrolling:touch;background-color:#f5f5f5;color:#4a4a4a;font-size:.875em;overflow-x:auto;padding:1.25rem 1.5rem;white-space:pre;word-wrap:normal}pre code{background-color:transparent;color:currentColor;font-size:1em;padding:0}.button{background-color:#fff;border-color:#dbdbdb;border-width:1px;color:#363636;cursor:pointer;justify-content:center;padding-bottom:calc(.5em - 1px);padding-left:1em;padding-right:1em;padding-top:calc(.5em - 1px);text-align:center;white-space:nowrap}.button .icon{height:1.5em;width:1.5em}.button .icon:first-child:not(:last-child){margin-left:calc(-.5em - 1px);margin-right:.25em}.button .icon:last-child:not(:first-child){margin-left:.25em;margin-right:calc(-.5em - 1px)}.button .icon:first-child:last-child{margin-left:calc(-.5em - 1px);margin-right:calc(-.5em - 1px)}.button:hover{border-color:#b5b5b5;color:#363636}.button:focus{border-color:#485fc7;color:#363636}.button:focus:not(:active){box-shadow:0 0 0 .125em rgba(72,95,199,.25)}.button:active{border-color:#4a4a4a;color:#363636}.button.is-dark{background-color:#363636;border-color:transparent;color:#fff}.button.is-dark:hover{background-color:#2f2f2f;border-color:transparent;color:#fff}.button.is-dark:focus{border-color:transparent;color:#fff}.button.is-dark:focus:not(:active){box-shadow:0 0 0 .125em rgba(54,54,54,.25)}.button.is-dark:active{background-color:#292929;border-color:transparent;color:#fff}.button.is-small{font-size:.75rem}.button.is-small:not(.is-rounded){border-radius:2px}.button.is-normal{font-size:1rem}.container{flex-grow:1;margin:0 auto;position:relative;width:auto}@media screen and (min-width:1024px){.container{max-width:960px}}@media screen and (min-width:1216px){.container:not(.is-max-desktop){max-width:1152px}}@media screen and (min-width:1408px){.container:not(.is-max-desktop):not(.is-max-widescreen){max-width:1344px}}.content p:not(:last-child){margin-bottom:1em}.icon{align-items:center;display:inline-flex;justify-content:center;height:1.5rem;width:1.5rem}.title{word-break:break-word}.title{color:#363636;font-size:2rem;font-weight:600;line-height:1.125}.title.is-1{font-size:3rem}.title.is-3{font-size:2rem}.column{display:block;flex-basis:0;flex-grow:1;flex-shrink:1;padding:.75rem}.columns{margin-left:-.75rem;margin-right:-.75rem;margin-top:-.75rem}.columns:last-child{margin-bottom:-.75rem}.columns:not(:last-child){margin-bottom:calc(1.5rem - .75rem)}.columns.is-centered{justify-content:center}@media screen and (min-width:769px),print{.columns:not(.is-desktop){display:flex}}.pt-0{padding-top:0!important}.is-size-5{font-size:1.25rem!important}.has-text-centered{text-align:center!important}.hero{align-items:stretch;display:flex;flex-direction:column;justify-content:space-between}.hero-body{flex-grow:1;flex-shrink:0;padding:3rem 1.5rem}@media screen and (min-width:769px),print{.hero-body{padding:3rem 3rem}}.section{padding:3rem 1.5rem}@media screen and (min-width:1024px){.section{padding:3rem 3rem}}</style>
+  <style>
+    /* Same Inter files and palette as the personal page (white, #111 text, one link blue). */
+    @font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("../assets/fonts/inter-400.woff2") format("woff2"); }
+    @font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("../assets/fonts/inter-600.woff2") format("woff2"); }
+    @font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url("../assets/fonts/inter-700.woff2") format("woff2"); }
+    :root { --accent: #0969DA; --ring: 3px; --text: #111111; --muted: #4D4D4D; --rule: #E0E0E0; --tint: #F3F3F3; --r: 3px; --r-sm: 2px;
+      /* Heading scale: phone values up to 599 px, desktop values from 1000 px, linear across the tablet range (no jump at the layout switch).
+         title 28-48 > headline = section title 23-28 > lead 20-23 > sub-heading 18-19.2; authors 18-20, affiliation 15.2-16.8. */
+      --fs-title: clamp(1.75rem, 4.8vw, 3rem); --fs-h2: clamp(1.4375rem, .96875rem + 1.25vw, 1.75rem);
+      --fs-lead: clamp(1.25rem, .96875rem + .75vw, 1.4375rem); --fs-h3: clamp(1.125rem, 1.0125rem + .3vw, 1.2rem);
+      --fs-author: clamp(1.125rem, .9375rem + .5vw, 1.25rem); --fs-affil: clamp(.95rem, .8rem + .4vw, 1.05rem); }
+    body, .title, .button, .pub-title, .pub-authors, .content {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important; }
+    body, .content, .title, .pub-title { color: var(--text) !important; }
+    a { color: var(--accent); }
+    .pub-title { letter-spacing: -0.02em; font-weight: 700; font-size: var(--fs-title) !important; text-wrap: balance; }
+    .pub-authors { font-size: var(--fs-author) !important; }
+    .pub-authors a { color: var(--accent) !important; }
+    .author { display: inline-block; }
+    .link-btn a { margin: .3125rem 0; }
+    .affil { color: var(--muted); font-size: var(--fs-affil) !important; margin-top: .15rem; }   /* one step below the author names; dark grey, not light */
+    .button.is-dark { background-color: var(--text); }
+    .button, pre, .copy { border-radius: var(--r) !important; }   /* square buttons and code block, slightly softened corners */
+    .button.is-dark[aria-disabled="true"] { opacity: .45; cursor: default; pointer-events: none; }
+    /* links and focus as on the home page */
+    a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+    .button:hover { text-decoration: none; }
+    :focus-visible { outline: var(--ring) solid var(--accent); outline-offset: 2px; }
+    .button:focus, .button:focus:not(:active) { border-color: var(--rule); box-shadow: none; }
+
+    /* Layout system (12-11). Two layouts only: phone (<= 599 px) and desktop (>= 600 px); inside each, everything is fluid.
+       Two widths, as in the Nerfies-family pages: figures use the wide column (60rem = 960 px), reading text the
+       text column (46rem = 736 px, about 90 characters a line); both shrink with the screen (1.5rem side gutters).
+       Media overlays scale with their figure (see .sc-tag). Vertical rhythm: sections 4rem apart; title -> body
+       1.25rem; body -> figure 1.25rem; figure -> caption .6rem; sub-blocks 2.75rem. */
+    /* Page scale: root 16 px up to a 1440 px viewport, then linear to 20 px at 2560 px, capped. Text and columns are in
+       rem, so they grow together and a line keeps its number of characters. % keeps the browser's font-size setting. */
+    html { font-size: clamp(100%, calc(67.857% + .35714vw), 125%); }
+    :root { --text-w: 46rem; --fig-w: 60rem;
+      /* one label size for every media overlay and clock label (user 12-12): 16 px at the full 960 px figure,
+         scaled with the figure column below that (same in every section, unlike cqw), with an 11 px minimum */
+      --fs-label: clamp(.6875rem, calc(min(60rem, 100vw - 3rem) * .016667), 1rem); }
+    .section { padding: 2rem 1.5rem; }
+    .section + .section { padding-top: 2rem; }
+    .container.is-max-desktop { max-width: var(--fig-w); }
+    .fig { max-width: var(--fig-w); margin-left: auto; margin-right: auto; }
+    .prose, .col, .cap, .stat, h3.sub, pre.bib, .section-title { max-width: var(--text-w); margin-left: auto; margin-right: auto; }
+    .prose p { font-size: 1rem; line-height: 1.6; text-wrap: pretty; margin: 0; }
+    .fig { margin-top: 1.25rem; }
+    .section-title + .fig, .section-title + .apps, .headline + .fig, h3.sub + .fig { margin-top: 0; }
+    .prose.content { margin-bottom: 0; }  /* Bulma adds 1.5rem under a non-last .content */
+    .fig + .fig { margin-top: 2.75rem; }
+    .hero .hero-body { padding-bottom: 2.9375rem; }
+    .section-title { font-size: var(--fs-h2) !important; line-height: 1.2; text-align: center; text-wrap: balance; margin-bottom: 1.25rem !important; letter-spacing: -0.015em; }
+    h3.sub { font-size: var(--fs-h3); line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; text-align: center; margin: 2.75rem auto 1.25rem; color: var(--text); }
+    h3.sub.first { margin-top: 0; }
+    .cap .s { display: inline-block; }   /* two-sentence captions break between sentences */
+    figcaption, .cap { color: var(--muted); font-size: .9rem; line-height: 1.5; margin-top: .6rem; text-align: center; text-wrap: balance; }
+
+
+    /* headline under the buttons: "InstantGS trains a scene in under 1 second." */
+    .headline { max-width: var(--text-w); margin-left: auto !important; margin-right: auto !important; font-size: var(--fs-h2); line-height: 1.2; font-weight: 600; letter-spacing: -0.015em; text-align: center; margin: 0 0 1.25rem; text-wrap: balance; }
+    .headline .hl { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    /* segmented tabs (scene / dataset pickers) */
+    .tabs-seg { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem; margin: .9rem auto 0; }
+    .tabs-seg button { font: inherit; font-size: 1rem; color: var(--muted); background: none; border: 0; border-radius: var(--r);
+                       padding: .35rem .7rem; cursor: pointer; }
+    .tabs-seg button:hover { color: var(--text); }
+    .tabs-seg button[aria-selected="true"] { background: var(--tint); color: var(--text); font-weight: 600; }
+
+    /* hero scene grid (12 tiles) and the 2x2 race */
+    .grid-wrap { position: relative; }
+    .grid-video { position: absolute; inset: 0; width: 100%; height: 100%; display: block; background: #fff; }
+    .scrub-still { pointer-events: none; object-fit: contain; }
+    /* Scene and stream geometry follow the displayed media, with a viewport fallback before a source is set. */
+    .cb-grid { --media-width: 1476; --media-height: 780; --row-height: 252;
+               --media-cols: repeat(4, 1fr); --media-rows: repeat(3, 1fr); --gap-x: 12; --gap-y: 12; }
+    .cb-stream { --media-width: 1464; --media-height: 360; --row-height: 360;
+                 --media-cols: repeat(3, 1fr); --media-rows: 1fr; --gap-x: 12; --gap-y: 0;
+                 --stream-label-size: min(var(--fs-label), 1.75cqw); }
+    .cb-grid[data-layout="mobile"] { --media-width: 810; --media-height: 1730; --row-height: 280;
+                                     --media-cols: repeat(2, 1fr); --media-rows: repeat(6, 1fr); --gap-x: 10; --gap-y: 10; }
+    .cb-stream[data-layout="mobile"] { --media-width: 640; --media-height: 1104;
+                                       --media-cols: 1fr; --media-rows: repeat(3, 1fr); --gap-x: 0; --gap-y: 12;
+                                       --stream-label-size: var(--fs-label); }
+    .cb-grid .grid-wrap, .cb-stream .grid-wrap { aspect-ratio: var(--media-width) / var(--media-height); }
+    .scene-grid, .stream-grid { position: absolute; inset: 0; display: grid;
+                               grid-template-columns: var(--media-cols); grid-template-rows: var(--media-rows);
+                               column-gap: calc(100% * var(--gap-x) / var(--media-width)); row-gap: calc(100% * var(--gap-y) / var(--media-height)); }
+    .sc-tile { position: relative; }  /* not ".tile": Bulma already styles that class */
+    .tile-media { aspect-ratio: 10 / 7; padding: 0; border-radius: var(--r); }
+    /* shared real-time clock above the grid: the bar is full when the slowest scene finishes.
+       Sticky, so it stays in view over the tall phone grid. */
+    .race-clock { position: sticky; top: 0; z-index: 2; background: #fff; padding: .55rem 8px .625rem; margin: 0 -8px .1875rem;
+                  transition: box-shadow .15s; }   /* 8px overhang hides tile outlines passing underneath; .625rem white under the bar while stuck,
+                     margin box (padding + margin = .8125rem) unchanged so the release trim below still holds */
+    .race-clock.stuck { box-shadow: 0 1px 0 var(--rule), 0 8px 10px -8px rgba(15, 23, 42, .28); }
+    .rc-head { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: .35rem; }
+    .rc-lab { font-size: max(var(--fs-label), .875rem); color: var(--muted); }
+    .rc-val { font-size: 1.2rem; line-height: 1; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; letter-spacing: -0.01em; }
+    .rc-track { position: relative; height: .75rem; border-radius: var(--r-sm); background: var(--tint); box-shadow: inset 0 0 0 1px var(--rule); overflow: hidden; }
+    .rc-fill { position: absolute; inset: 0 auto 0 0; width: 0; background: var(--accent); }
+    /* scrub: drag (or click) the time bar to move the video; it resumes on release. Hit area = the bar plus the
+       white strip under it; the look is unchanged except a grip on the fill edge on hover / while dragging. */
+    .race-clock[data-scrub] { touch-action: pan-y; }
+    .race-clock[data-scrub] .rc-track { cursor: pointer; box-shadow: inset 0 0 0 1px #8A8A8A; }
+    .rc-grip { position: absolute; top: 0; bottom: 0; right: 0; width: 3px; background: #fff; opacity: 0;
+               box-shadow: 0 0 0 1px rgba(17, 17, 17, .25); pointer-events: none; transition: opacity .12s; }
+    .rc-track:hover .rc-grip, .rc-track.drag .rc-grip, .rc-track:focus-visible .rc-grip { opacity: 1; }
+    .rc-track:focus-visible { outline: var(--ring) solid var(--accent); outline-offset: 2px; }
+    .rc-right { display: inline-flex; align-items: baseline; gap: .5rem; }   /* value sets the row baseline (label aligns to it) */
+    .rc-speed { font-size: max(var(--fs-label), .875rem); font-weight: 600; color: var(--muted); background: var(--tint); border-radius: var(--r-sm);
+                line-height: 1; padding: .25rem .4rem; font-variant-numeric: tabular-nums; align-self: center; }   /* box centred on the digits */
+    .rc-speed:empty { visibility: hidden; }
+    /* a tile's time appears when its training finishes; InstantGS tiles also turn accent */
+    .grid-wrap .sc-tag.br { opacity: 0; transition: opacity .15s; }
+    .grid-wrap .sc-tile.done .sc-tag.br { opacity: 1; }
+    .grid-wrap .sc-tile { border-radius: var(--r); outline: calc(var(--ring) + 1px) solid transparent; outline-offset: calc(-1 * var(--ring)); transition: outline-color .15s; }   /* 1 px outward: covers the unsnapped video edge */
+    .grid-wrap .sc-tile.done { outline-color: var(--accent); }                     /* any tile turns accent the moment it finishes */
+    .grid-wrap .sc-tile.done .sc-tag.br { background: var(--accent); }
+    /* Overlay text follows the figure-width scale up to 1rem. Insets follow each media container up to 6px.
+       Phones use fixed sizes and insets. */
+    .grid-wrap, .ol-stage, .qc-stage { container-type: inline-size; }
+    .sc-tag { --o: clamp(4px, .625cqw, .375rem); }
+    .sc-tag { position: absolute; font-size: var(--fs-label); line-height: 1; padding: .3125em .5em; border-radius: var(--r-sm);
+           background: rgba(17,17,17,.62); color: #fff; font-variant-numeric: tabular-nums; }
+    .sc-tag.tl { top: var(--o); left: var(--o); }
+    .sc-tag.br { bottom: var(--o); right: var(--o); font-weight: 600; }
+    .race-wrap { aspect-ratio: 1452 / 822; }
+    .race-grid { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(2, 1fr);
+                 column-gap: calc(100% * 12 / 1452); row-gap: calc(100% * 12 / 822); }
+    /* big result line under a figure, same voice as the headline */
+    .stat { text-align: center; font-size: clamp(1.15rem, 4vw, 1.35rem); font-weight: 600; letter-spacing: -0.01em; margin-top: .75rem; text-wrap: balance; }
+    .stat .hl { color: var(--accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+    /* second headline above the 2x2 race: same type as the top headline, one step smaller */
+    .cap + .stat.lead { margin-top: 2.75rem; }
+    /* The sticky clock is released when the last tile row reaches it: the block's content box stops at that row's top
+       (negative margin on the grid, same padding back on the block), so no sliver of the last row shows under the bar.
+       Percent margins/padding are width-relative, matching the mosaic geometry (row + gap over mosaic width). */
+    .cb-grid, .cb-stream { --clock-trim: calc(100% * var(--row-height) / var(--media-width) - .625rem); padding-bottom: var(--clock-trim); }
+    .cb-grid .grid-wrap, .cb-stream .grid-wrap { margin-bottom: calc(-1 * var(--clock-trim)); }
+    .cb-race .grid-wrap { margin-bottom: calc(.625rem - 100% * 405 / 1452); } .cb-race { padding-bottom: calc(100% * 405 / 1452 - .625rem); }
+    .stat.lead { font-size: var(--fs-lead); line-height: 1.2; margin-bottom: 1.25rem; }   /* same gap to its clock as .headline */
+    .tabs-top { margin: 0 auto .75rem; }
+    .nowrap { white-space: nowrap; }
+    .apps { display: grid; grid-template-columns: minmax(0, 1fr); gap: 2.75rem; }   /* never wider than the column (320 px phones) */
+    /* frame counter (number only) top-right; the cook fills the middle and lower half */
+    .sc-tag.ctr { top: var(--o); right: var(--o); font-weight: 600; white-space: nowrap; text-align: right; }
+    .grid-wrap .sc-tile.done .sc-tag.ctr { background: var(--accent); }
+    /* The desktop stream's three columns need a cap so the longest label fits beside its counter on narrow screens. */
+    .stream-wrap .sc-tag { font-size: var(--stream-label-size); }
+    .scat { display: grid; column-gap: 1.5rem; }
+    .scp { position: relative; }
+    .scat svg { display: block; width: 100%; overflow: visible; }
+    .scat .ax { stroke: #A8A8A8; stroke-width: 1; fill: none; }
+    .scat .tk { font-size: 12.5px; fill: #6B6B6B; font-variant-numeric: tabular-nums; }
+    .scat .ttl { font-size: 12.5px; fill: #6B6B6B; }
+    .scat .pn { font-size: 14px; font-weight: 600; fill: var(--text, #111); }
+    .scat .pt { fill: #8A8A8A; stroke: #fff; stroke-width: 1.5; cursor: default; outline: none; }
+    .scat .pt.ours { fill: var(--accent); }
+    .scat .pt.hi { fill: #111; }
+    .scat .pt-focus-ring { fill: none; stroke: var(--accent); stroke-width: var(--ring); visibility: hidden; pointer-events: none; }
+    .scat .pt:focus-visible + .pt-focus-ring { visibility: visible; }
+    .scat .lb { font-size: 12.5px; fill: #4D4D4D; }
+    .scat .lb.hi { fill: #111; }
+    .scat .lb.ours { fill: var(--accent); font-weight: 700; font-size: 14px; }
+    .scat svg.sm .tk, .scat svg.sm .ttl, .scat svg.sm .lb { font-size: 11px; } .scat svg.sm .lb.ours { font-size: 13px; }
+    .sc-tip { position: absolute; display: none; pointer-events: none; white-space: normal; width: max-content; max-width: 100%;
+              font-size: max(var(--fs-label), .875rem); line-height: 1;
+              padding: .3rem .45rem; border-radius: var(--r-sm); background: rgba(17,17,17,.86); color: #fff; font-variant-numeric: tabular-nums; }
+    /* Training profile: one-iteration timeline */
+    #iteration-figure { margin-bottom: 0; }
+    .tl-plot { position: relative; }
+    .tl-plot svg { display: block; font-size: calc(max(var(--fs-label), .875rem) / var(--k, 1)); touch-action: pan-y; }
+    .tl-method { fill: var(--text); font-weight: 600; }
+    .tl-note { fill: var(--muted); }
+    .tl-wedge { fill: #EEEEEE; }
+    .tl-plot svg:has(.tl-hit:focus-visible) { overflow: visible; }  /* keep the full stroke at either edge */
+    .tl-hit { fill: transparent; outline: none; }
+    .tl-highlight { fill: none; stroke: var(--text); stroke-width: 1.5px; pointer-events: none; }
+    .tl-hit:focus-visible + .tl-highlight { visibility: visible; stroke: var(--accent); stroke-width: var(--ring); }
+    .tl-plot .sc-tip { line-height: 1.25; }
+    .tl-legend { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .35rem .75rem;
+                 list-style: none; margin: .45rem 0 0; padding: 0; color: var(--muted);
+                 font-size: max(var(--fs-label), .875rem); line-height: 1.3; }
+    .tl-legend li { display: flex; align-items: flex-start; gap: .4rem; }
+    .tl-legend li:last-child { grid-column: span 2; }
+    .tl-br { display: none; }
+    .tl-legend span[aria-hidden] { flex: none; width: .95em; height: .75em; margin-top: .25em; border-radius: var(--r-sm); }
+    @media (min-width: 600px) and (max-width: 859px) { .tl-legend { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    /* Full-width figure (960 px): two rows as in paper Fig. 2, forward stages + GPU idle, then backward stages,
+       on four aligned auto-width columns spanning the bars. Loss and GPU idle share the last column (GPU idle
+       right-aligned), so both rows end at the bars' right edge like the ms totals. */
+    @media (min-width: 1008px) {
+      .tl-legend { grid-template-columns: repeat(4, auto); justify-content: space-between; }
+      .tl-legend li:nth-child(4), .tl-legend li:nth-child(5) { grid-row: 1; grid-column: 4; }
+      .tl-legend li:nth-child(4) { justify-self: start; } .tl-legend li:nth-child(5) { justify-self: end; }
+      .tl-legend li:last-child { grid-column: auto; }
+    }
+    @media (max-width: 599px) {
+      /* Phone: forward stages + GPU idle down the left column, backward stages down the right (as the two
+         rows on PC); the fused swatch wraps over the last two rows of the right column. */
+      .tl-legend { grid-template-columns: repeat(2, auto); grid-template-rows: repeat(5, auto); grid-auto-flow: column;
+                   justify-content: space-between; column-gap: .75rem; }
+      .tl-legend li .tl-br { display: inline; }
+      .tl-legend li { gap: .2rem; }
+      .tl-legend li:last-child { grid-column: auto; grid-row: span 2; }
+    }
+    /* Below 340 px both legend columns fit only at 13 px with a tighter gap. */
+    @media (width < 340px) { .tl-legend { font-size: .8125rem; column-gap: .5rem; } }
+    /* three panels when the figure is wide enough for three 300 px panels (the labels are placed for 300-420 px), otherwise tabs + one panel (420 px max);
+       decided by the figure's own width (container query; the JS uses the same 940 px test) */
+    .sc-fig { container-type: inline-size; }
+    .scat { grid-template-columns: 1fr; max-width: 26.25rem; min-height: 18.75rem; margin: 0 auto; }
+    @container (min-width: 940px) { #sc-tabs { display: none; } .scat { grid-template-columns: repeat(3, 1fr); max-width: none; } }
+    /* online-reconstruction player: one packed video (camera | top view, i3DGS, ours) drawn on a canvas;
+       the two big views form a drag slider. Canvas 1280x1088: insets 636x360 with an 8px gap, big view at y 368. */
+    /* a figure taller than wide is held to the screen height (minus room for its controls and the sticky bar) */
+    .olp { max-width: min(100%, calc((100svh - 7rem) * 1280 / 1088)); margin: 0 auto; }
+    .ol-stage { position: relative; aspect-ratio: 1280 / 1088; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: ew-resize; }
+    .ol-cv { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    /* ours on its own canvas over the big view; the divider only moves its clip-path (no redraw while dragging) */
+    .ol-cv2 { position: absolute; left: 0; top: calc(100% * 368 / 1088); width: 100%; height: calc(100% * 720 / 1088); display: block;
+              clip-path: inset(0 0 0 50%); will-change: clip-path; }
+    .ol-v { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+    .ol-tag { pointer-events: none; }
+    /* play button over a video whose autoplay the browser refused (e.g. iOS Low Power Mode); any tap starts it */
+    .vp-btn { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: 3.5rem; height: 3.5rem; border-radius: 50%;
+              border: 0; padding: 0; background: rgba(17,17,17,.62); color: #fff; cursor: pointer; display: none; z-index: 2; }
+    .vp-btn svg { width: 1.625rem; height: 1.625rem; } .vp-mark svg { width: 1rem; height: 1rem; }
+    .grid-wrap.blocked .vp-btn { display: flex; align-items: center; justify-content: center; }
+    /* click / tap / Space / Enter on a looping clip pauses it (clocks follow the frame); a small play mark in the corner while paused */
+    .grid-wrap[data-pause] { cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    .vp-mark { position: absolute; left: .5rem; bottom: .5rem; width: 2rem; height: 2rem; border-radius: 50%; background: rgba(17,17,17,.62); color: #fff;
+               display: none; align-items: center; justify-content: center; pointer-events: none; z-index: 2; }
+    .grid-wrap.held:not(.blocked) .vp-mark { display: flex; }
+    /* 3DGS vs InstantGS still-image slider (Results): ours on top, clipped from the divider rightwards */
+    .cap + .fig { margin-top: 2.75rem; }
+    #qc-ds { margin-bottom: .2rem; }
+    #qc-tabs button { padding: .3rem .55rem; }
+    .media-status, #ol-retry { font-size: .875rem; }
+    .media-status:not(:empty) { margin-top: .4rem; }
+    #ol-retry:not([hidden]) { margin-top: .25rem; }
+    .qc-stage { position: relative; overflow: hidden; background: var(--tint); touch-action: pan-y; user-select: none; -webkit-user-select: none;
+                cursor: ew-resize; aspect-ratio: 3 / 2; }
+    .qc-stage[data-dataset="tandt"] { aspect-ratio: 16 / 9; }
+    .qc-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block;
+                    pointer-events: none; -webkit-user-drag: none; }
+    .qc-b { clip-path: inset(0 0 0 50%); will-change: clip-path; }
+    .qc-stage .sc-tag { pointer-events: none; bottom: var(--o); }
+    .qc-ta { left: var(--o); } .qc-tb { right: var(--o); background: var(--accent); font-weight: 600; }
+    .qc-handle { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: #fff;
+                 box-shadow: 0 0 0 1px rgba(0,0,0,.18); pointer-events: none; }
+    .qc-knob { position: absolute; top: 50%; left: 50%; width: 1.875rem; height: 1.875rem; margin: -.9375rem 0 0 -.9375rem; border-radius: 50%; background: #fff;
+               box-shadow: 0 1px 4px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; font-size: 1rem; line-height: 1; color: var(--text); letter-spacing: -.05em; }
+    .t-cam { top: var(--o); left: var(--o); } .t-top { top: var(--o); left: calc(100% * 644 / 1280 + var(--o)); }
+    .t-a { bottom: var(--o); left: var(--o); } .t-b { bottom: var(--o); right: var(--o); }
+    .ol-handle { position: absolute; top: calc(100% * 368 / 1088); bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: #fff;
+                 box-shadow: 0 0 0 1px rgba(0,0,0,.18); pointer-events: none; }
+    /* Draw above the positioned images and canvases, inside the frame. */
+    .qc-stage:focus-visible { outline: none; }
+    .qc-stage:focus-visible::after, .ol-stage:has(.ol-handle:focus-visible)::after {
+      content: ""; position: absolute; inset: 0; border: var(--ring) solid var(--accent); pointer-events: none;
+    }
+    .ol-knob { position: absolute; top: 50%; left: 50%; width: 1.875rem; height: 1.875rem; margin: -.9375rem 0 0 -.9375rem; border-radius: 50%; background: #fff;
+               box-shadow: 0 1px 4px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; font-size: 1rem; line-height: 1; color: var(--text); letter-spacing: -.05em; }
+    .ol-big { position: absolute; left: 50%; top: calc(100% * 728 / 1088); transform: translate(-50%, -50%); width: 4rem; height: 4rem; border-radius: 50%;
+              border: 0; background: rgba(17,17,17,.62); color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; padding: 0 0 0 3px; }
+    .olp.playing .ol-big, .olp.started:not(.ended) .ol-big { display: none; }   /* big button: before the first play and at the end */
+    .olp:not(.started) .ol-knob { display: none; }   /* before the first play: the knob would sit on the play button */
+    .ol-big svg { width: 1.75rem; height: 1.75rem; } .ol-pp svg { width: 1.375rem; height: 1.375rem; } .ol-fs svg { width: 1.25rem; height: 1.25rem; }
+    .ol-bar { display: flex; align-items: center; gap: .55rem; margin-top: .45rem; }
+    .ol-bar > :focus-visible { z-index: 1; }  /* keep the top of the ring above the canvas on phones */
+    .ol-bar button { background: none; border: 0; padding: .2rem; cursor: pointer; color: var(--text); display: inline-flex; border-radius: var(--r-sm); }
+    .ol-pp .i-pause, .olp.playing .ol-pp .i-play { display: none; } .olp.playing .ol-pp .i-pause { display: inline; }
+    .ol-seek { flex: 1; min-width: 0; accent-color: var(--accent); }
+    .ol-time { font-size: max(var(--fs-label), .875rem); color: var(--muted); font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .olp:fullscreen { max-width: none; background: #000; display: flex; flex-direction: column; justify-content: center; padding: 1rem; }
+    .olp:fullscreen .ol-stage { width: min(100%, calc((100vh - 4rem) * 1280 / 1088)); margin: 0 auto; }
+    .olp:fullscreen .ol-bar { width: min(100%, calc((100vh - 4rem) * 1280 / 1088)); margin: .45rem auto 0; }
+    .olp:fullscreen .ol-bar button, .olp:fullscreen .ol-time { color: #fff; }
+
+    pre.bib { position: relative; white-space: pre-wrap; background: var(--tint); color: var(--text); }
+    pre.bib, pre.bib code { font-family: inherit !important; font-size: .9rem; line-height: 1.6; }
+    pre.bib .bl { display: block; } pre.bib .f { padding-left: 2em; text-indent: -2em; }   /* one block per line (copy uses innerText); wrapped field lines hang under the field */   /* BibTeX in the page font (Inter), caption size */
+    .site-foot { text-align: center; text-wrap: balance; font-size: .8rem; color: var(--muted); padding: .5rem 1.5rem 2.5rem; }
+    .site-foot a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+    .copy.button { position: absolute; top: .6rem; right: .6rem; border-color: var(--rule); color: var(--muted); font-size: .8rem; }
+    @media (max-width: 599px) {   /* phone layout; tablets (600-999) get the desktop layout */
+      pre.bib { padding: .6rem 1rem .9rem; } pre.bib, pre.bib code { font-size: .8rem; }   /* wraps instead of scrolling; no reserved band above the text */
+      pre.bib .b0 { line-height: 2rem; padding-right: 4.5rem; margin-bottom: .1rem; }   /* first line sits beside the 2rem Copy button */
+      .tabs-seg button { font-size: .875rem; padding: .3rem .5rem; min-height: 36px; }
+      .ol-bar button { min-width: 40px; min-height: 40px; justify-content: center; align-items: center; }   /* touch targets */
+      .ol-pp { margin-left: -9px; } .ol-fs { margin-right: -9px; } .ol-seek { height: 40px; margin: 0; } .ol-bar { gap: .25rem; margin-top: .1rem; }
+      #sc-tabs, #qc-ds { flex-wrap: nowrap; } #sc-tabs button, #qc-ds button { padding: .3rem .4rem; font-size: .875rem; white-space: nowrap; }
+      .cb-grid:not([data-layout]) { --media-width: 810; --media-height: 1730; --row-height: 280;
+                                    --media-cols: repeat(2, 1fr); --media-rows: repeat(6, 1fr); --gap-x: 10; --gap-y: 10; }
+      .cb-stream:not([data-layout]) { --media-width: 640; --media-height: 1104;
+                                      --media-cols: 1fr; --media-rows: repeat(3, 1fr); --gap-x: 0; --gap-y: 12;
+                                      --stream-label-size: var(--fs-label); }
+      .sc-tag { --o: 6px; } :root { --fs-label: .875rem; }   /* 14 px on phones (user 12-12) */
+      .race-wrap { aspect-ratio: 972 / 552; }
+      .race-grid { column-gap: calc(100% * 12 / 972); row-gap: calc(100% * 12 / 552); }
+      .race-clock { margin: 0 -1.5rem .1875rem; padding: .5rem 1.5rem .625rem; }   /* stuck bar spans the screen width */
+      .cb-race .grid-wrap { margin-bottom: calc(.625rem - 100% * 270 / 972); } .cb-race { padding-bottom: calc(100% * 270 / 972 - .625rem); }
+    }
+    /* dataset tabs on phones: size follows the screen (.76rem at 320 px -> .875rem from 410 px), never wraps */
+    @media (max-width: 599px) { #sc-tabs button, #qc-ds button { font-size: clamp(.76rem, calc(.3625rem + 2vw), .875rem);
+                                                                 padding: .3rem clamp(.25rem, calc(1.15vw - .03rem), .4rem); } }
+    @media (max-width: 359px) { .ol-tag { font-size: .75rem; } }   /* the only forced exception: "i3DGS + InstantGS" must fit half of a 272 px stage */
+    @media (width < 340px) {
+      .qc-stage .sc-tag, .ol-stage .t-a, .ol-stage .t-b { padding-inline: .25em; --o: 3px; }
+    }
+    @media (max-width: 340px) {
+      :root { --fs-title: 1.5rem; }
+      #sc-tabs button, #qc-ds button { font-size: .72rem; }   /* 320 px: the three dataset names still fit one row */
+    }
+    /* Print: hide interactive controls, keep each figure and its caption on one page. */
+    @media print {
+      .race-clock, .ol-bar, .ol-big, .copy.button, .pub-links, .sc-tip,
+      #sc-tabs:has(+ .scat .scp:nth-child(2)) { display: none !important; }
+      .clock-block { padding-bottom: 0 !important; }
+      .clock-block .grid-wrap { margin-bottom: 0 !important; }
+      .clock-block, .apps > div, #iteration-figure, .scp, .sc-fig + .cap + .fig, #BibTeX { break-inside: avoid; }
+      h2, h3, .headline, .stat, .clock-block, .sc-fig { break-after: avoid; }
+      .sc-tag, .tl-legend { print-color-adjust: exact; }
+      .olp { max-width: 580px; }
+      .section { padding-block: 12px; }
+      .scat { gap: 12px; }
+      .scp svg { height: auto; }
+    }
+  </style>
+</head>
+<body>
+<main>
+<section class="hero">
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <h1 class="title is-1 pub-title">InstantGS: Redesigning 3D Gaussian Splatting for Subsecond Training</h1>
+          <div class="is-size-5 pub-authors">
+            <span class="author"><a href="../">Jongyoon Kim</a>,</span>
+            <span class="author"><a href="https://sites.google.com/view/jungdam">Jungdam Won</a></span>
+          </div>
+          <div class="is-size-5 pub-authors affil">
+            <span class="author">Seoul National University</span>
+          </div>
+          <!-- Venue line: add <p class="pub-venue has-text-centered">VENUE YEAR</p> here once accepted (preprints leave it out). -->
+          <div class="column has-text-centered">
+            <div class="pub-links">
+              <!-- Paper button left out (arXiv covers it). -->
+              <span class="link-btn"><a href="https://arxiv.org/abs/2612.29510" class="button is-normal is-dark">
+                <span class="icon"><svg class="ico" viewBox="0 -444 448 512" width="0.875em" height="1em" fill="currentColor" aria-hidden="true"><path d="M62.2578125 -439.994140625C53.19140625 -440.203125 44.9072265625 -434.880859375 41.330078125 -426.546875C37.92578125 -418.376953125 40.3701171875 -412.6484375 47.8359375 -401.955078125C58.7705078125 -385.8671875 170.013671875 -252.2841796875 170.013671875 -252.2841796875L145.39453125 -229.2451171875C124.654296875 -208.509765625 123.7626953125 -180.6796875 143.0546875 -161.3935546875L171.7177734375 -134.0927734375L91.7412109375 -35.8583984375C85.5322265625 -29.244140625 81.689453125 -17.63671875 85.1572265625 -9.3056640625C88.6884765625 -0.724609375 97.087890625 4.84375 106.3662109375 4.7529296875C112.30859375 4.6044921875 117.88671875 1.8486328125 121.615234375 -2.7822265625L216.7373046875 -91.2197265625L363.330078125 48.3896484375C368.28125 53.1689453125 374.8671875 55.890625 381.7490234375 56.0C384.2353515625 55.994140625 386.7060546875 55.6201171875 389.083984375 54.8916015625C398.0419921875 52.0927734375 404.9697265625 44.9443359375 407.484375 35.9013671875C409.4990234375 27.4169921875 407.0556640625 18.4892578125 401.0029296875 12.212890625L272.2197265625 -142.8056640625L295.28125 -164.2490234375C312.48046875 -179.7529296875 312.5712890625 -206.7041015625 295.478515625 -222.3251953125L270.2216796875 -246.5537109375L357.41796875 -349.541015625L357.533203125 -349.673828125L357.6357421875 -349.8134765625C365.4287109375 -359.9365234375 369.1552734375 -367.7333984375 365.1376953125 -377.619140625C360.2802734375 -386.87109375 351.6572265625 -393.568359375 341.4912109375 -395.9892578125C340.4423828125 -396.1298828125 339.3837890625 -396.19921875 338.32421875 -396.201171875L338.318359375 -396.1826171875C331.4541015625 -395.763671875 324.97265625 -392.8798828125 320.06640625 -388.060546875L319.86328125 -387.89453125L319.6728515625 -387.7216796875L218.6015625 -296.0751953125L79.2626953125 -429.7470703125C79.2626953125 -429.7470703125 70.9951171875 -439.787109375 62.2578125 -439.9951171875ZM338.3193359375 -388.7802734375C339.060546875 -388.77734375 339.802734375 -388.7294921875 340.5380859375 -388.6318359375C348.044921875 -386.56640625 354.419921875 -381.5947265625 358.2568359375 -374.8212890625C360.50390625 -369.2998046875 359.8115234375 -364.8134765625 351.751953125 -354.3388671875L264.8603515625 -251.69921875L223.9794921875 -290.9189453125L324.66015625 -382.2236328125C328.28515625 -385.966796875 333.1298828125 -388.28515625 338.3193359375 -388.7587890625ZM175.076171875 -246.873046875 395.19140625 16.87109375C399.51171875 22.2802734375 402.2119140625 27.689453125 400.3720703125 33.78515625C398.572265625 40.4541015625 393.498046875 45.748046875 386.9091796875 47.8232421875C385.2333984375 48.3408203125 383.4912109375 48.6044921875 381.73828125 48.607421875C376.765625 48.4892578125 372.0205078125 46.5048828125 368.4453125 43.0458984375L148.2939453125 -166.6455078125C130.9775390625 -183.9619140625 133.5966796875 -206.9755859375 150.453125 -223.83203125Z"/></svg></span><span>arXiv</span></a></span>
+              <span class="link-btn"><a href="https://github.com/jonggul2/InstantGS" class="button is-normal is-dark">
+                <span class="icon"><svg class="ico" viewBox="0 -449 496 512" width="0.96875em" height="1em" fill="currentColor" aria-hidden="true"><path d="M166 -51Q165 -47 161 -47Q155 -47 155 -51Q156 -54 160 -54Q165 -54 166 -51ZM135 -55Q134 -52 139 -50Q144 -49 145 -52Q146 -56 141 -57Q136 -58 135 -55ZM179 -57Q174 -56 174 -52Q175 -49 180 -49Q185 -51 185 -54Q184 -57 179 -57ZM245 -440Q138 -438 70 -370Q2 -302 0 -196Q1 -111 47 -47Q93 17 170 43Q188 44 187 31Q187 27 187 16Q187 -7 187 -30Q185 -30 168 -28Q150 -27 130 -32Q110 -38 102 -60Q102 -62 94 -76Q86 -89 74 -97Q72 -98 66 -105Q59 -111 76 -112Q77 -113 90 -108Q103 -104 114 -86Q132 -59 153 -59Q175 -59 187 -65Q191 -89 203 -99Q159 -101 126 -121Q93 -140 91 -210Q91 -230 97 -243Q102 -256 114 -268Q112 -274 110 -292Q108 -310 117 -336Q135 -339 159 -325Q184 -312 186 -309Q186 -309 186 -309Q216 -318 249 -318Q281 -318 312 -309Q312 -310 325 -318Q337 -326 353 -332Q369 -339 381 -336Q390 -310 388 -292Q386 -274 383 -268Q395 -256 402 -243Q409 -230 409 -210Q408 -162 392 -139Q375 -117 349 -109Q323 -101 294 -99Q310 -88 311 -53Q311 -16 311 13Q311 26 311 31Q310 44 328 43Q404 17 450 -47Q495 -111 496 -196Q495 -266 462 -321Q428 -376 372 -408Q315 -439 245 -440ZM97 -95Q95 -93 98 -90Q101 -87 103 -89Q105 -91 102 -94Q100 -97 97 -95ZM86 -103Q86 -101 89 -99Q92 -98 93 -100Q94 -102 91 -104Q88 -105 86 -103ZM119 -68Q117 -65 120 -61Q124 -58 127 -60Q128 -63 125 -67Q121 -70 119 -68ZM107 -82Q105 -80 107 -76Q110 -73 113 -74Q115 -76 113 -80Q110 -84 107 -82Z"/></svg></span><span>Code</span></a></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Hero: headline, InstantGS alone on 12 scenes (4 x 3, phones 2 x 6), then the 2 x 2 race on bicycle. One media slot per tile; both grids use the same corner labels (name top-left, time bottom-right) as page text. -->
+<section class="section pt-0">
+  <div class="container is-max-desktop">
+    <p class="headline">InstantGS trains a scene in <span class="hl nowrap">under 1 second</span>.</p>
+    <noscript><p class="cap">This page needs JavaScript for the interactive figures.</p></noscript>
+    <div class="fig">
+      <div class="clock-block cb-grid">
+      <div class="race-clock">
+        <div class="rc-head" aria-hidden="true"><span class="rc-lab">Training time</span><span class="rc-right"><span class="rc-val">0.00 s</span></span></div>
+        <div class="rc-track"><span class="rc-fill"></span></div>
+      </div>
+      <!-- One video holds all 12 tiles (static/hero/grid_pc.mp4 4x3, grid_m.mp4 2x6): one decoder, one clock.
+           The overlay grid below matches the mosaic geometry (tile 360x252 / 400x280, gap 12 / 10 px). -->
+      <div class="grid-wrap" id="scene-grid">
+        <video class="grid-video" muted playsinline loop preload="auto" aria-label="Twelve scenes training in real time"></video>
+        <noscript><picture><source media="(max-width: 599px)" srcset="static/hero/grid_m.webp"><img class="grid-video" src="static/hero/grid_pc.webp" alt="" style="object-fit: contain"></picture></noscript>
+        <div class="scene-grid">
+          <div class="sc-tile"><span class="sc-tag tl">playroom</span><span class="sc-tag br">0.28 s</span></div>
+          <div class="sc-tile"><span class="sc-tag tl">drjohnson</span><span class="sc-tag br">0.34 s</span></div>
+          <div class="sc-tile"><span class="sc-tag tl">room</span><span class="sc-tag br">0.45 s</span></div>
+          <div class="sc-tile"><span class="sc-tag tl">train</span><span class="sc-tag br">0.51 s</span></div>
+          <div class="sc-tile"><span class="sc-tag tl">bonsai</span><span class="sc-tag br">0.52 s</span></div>
+          <div class="sc-tile"><span class="sc-tag tl">truck</span><span class="sc-tag br">0.55 s</span></div>
+          <div class="sc-tile"><span class="sc-tag tl">treehill</span><span class="sc-tag br">0.57 s</span></div>
+          <div class="sc-tile"><span class="sc-tag tl">stump</span><span class="sc-tag br">0.58 s</span></div>
+          <div class="sc-tile"><span class="sc-tag tl">counter</span><span class="sc-tag br">0.61 s</span></div>
+          <div class="sc-tile"><span class="sc-tag tl">kitchen</span><span class="sc-tag br">0.66 s</span></div>
+          <div class="sc-tile"><span class="sc-tag tl">flowers</span><span class="sc-tag br">0.70 s</span></div>
+          <div class="sc-tile"><span class="sc-tag tl">garden</span><span class="sc-tag br">0.72 s</span></div>
+        </div>
+      </div>
+      </div>
+      <p class="cap">12 scenes from <span class="nowrap">Mip-NeRF360</span>, <span class="nowrap">Tanks&amp;Temples</span>, and <span class="nowrap">Deep Blending</span>, one RTX&nbsp;5090.</p>
+      <p class="stat lead">Over <span class="hl">1,000×</span> faster than 3DGS</p>
+      <!-- One video holds the 2x2 race (static/hero/race_pc.mp4, race_m.mp4), timed like the paper video:
+           1x, then 20x, then 1000x (the inline race data gives the training time of every frame). -->
+      <div class="clock-block cb-race">
+      <div class="race-clock">
+        <div class="rc-head" aria-hidden="true"><span class="rc-lab">Training time</span><span class="rc-right"><span class="rc-speed">1×</span><span class="rc-val">0.00 s</span></span></div>
+        <div class="rc-track" aria-hidden="true"><span class="rc-fill"></span></div>
+      </div>
+      <div class="grid-wrap race-wrap" id="race-grid">
+        <video class="grid-video" muted playsinline loop preload="none" aria-label="Bicycle training race: InstantGS, LiteGS, SAD-GS and 3DGS"></video>
+        <noscript><picture><source media="(max-width: 599px)" srcset="static/hero/race_m.webp"><img class="grid-video" src="static/hero/race_pc.webp" alt="" style="object-fit: contain"></picture></noscript>
+        <div class="race-grid">
+          <div class="sc-tile"><span class="sc-tag tl">InstantGS</span><span class="sc-tag br">0.61 s</span></div>
+          <div class="sc-tile"><span class="sc-tag tl">LiteGS</span><span class="sc-tag br">24.7 s</span></div>
+          <div class="sc-tile"><span class="sc-tag tl">SAD-GS</span><span class="sc-tag br">39.4 s</span></div>
+          <div class="sc-tile"><span class="sc-tag tl">3DGS</span><span class="sc-tag br">1,002 s</span></div>
+        </div>
+      </div>
+      </div>
+      <p class="cap">Training comparison on bicycle.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 section-title">Abstract</h2>
+    <div class="prose content">
+      <p>3D Gaussian Splatting (3DGS) renders photorealistic scenes in real time, yet per-scene training remains a bottleneck for interactive reconstruction. We present InstantGS, a system that enables subsecond training without pretrained reconstruction models through a coordinated redesign of 3DGS optimization and GPU execution. We introduce evidence-guided density control, which selectively creates and prunes Gaussians using statistics accumulated during training, reducing the number of Gaussians rendered and updated without additional rendering. Complementary systems optimizations reduce synchronization, memory traffic, and redundant computation throughout the training pipeline, while efficient multi-view rasterization enables larger batches and fewer optimization iterations. On a single RTX 5090 GPU, our method achieves average training times of <span class="nowrap">0.31–0.60</span> seconds across three standard benchmarks, providing a <span class="nowrap">960–2900×</span> speedup over the original 3DGS and <span class="nowrap">49–66×</span> over LiteGS at comparable rendering quality. InstantGS also accelerates online reconstruction of static scenes and enables <span class="nowrap">real-time</span> streaming 4D reconstruction of dynamic scenes.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 section-title">Applications</h2>
+    <div class="apps fig">
+      <div>
+        <h3 class="sub first">Online reconstruction</h3>
+        <div class="tabs-seg tabs-top" role="tablist" aria-label="Scene" id="ol-tabs"></div>
+        <div class="olp" id="ol-player">
+          <div class="ol-stage">
+            <canvas class="ol-cv" width="1280" height="1088" role="img" aria-label="Live online reconstruction: camera input, top view, and i3DGS without and with InstantGS"></canvas>
+            <canvas class="ol-cv2" width="1280" height="720" aria-hidden="true"></canvas>
+            <span class="sc-tag ol-tag t-cam">Camera input</span><span class="sc-tag ol-tag t-top">Top view</span>
+            <span class="sc-tag ol-tag t-a">i3DGS</span><span class="sc-tag ol-tag t-b">i3DGS + InstantGS</span>
+            <div class="ol-handle" role="slider" tabindex="0" aria-label="Divider between i3DGS (left) and i3DGS + InstantGS (right)"
+                 aria-valuemin="0" aria-valuemax="100" aria-valuenow="50"><span class="ol-knob" aria-hidden="true">&#8249;&#8203;&#8250;</span></div>
+            <button type="button" class="ol-big" aria-label="Play"><svg viewBox="0 0 24 24" width="28" height="28" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></button>
+            <video class="ol-v" muted playsinline preload="none"></video>
+          </div>
+          <div class="ol-bar">
+            <button type="button" class="ol-pp" aria-label="Play"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path class="i-play" d="M8 5v14l11-7z" fill="currentColor"/><path class="i-pause" d="M7 5h4v14H7zM13 5h4v14h-4z" fill="currentColor"/></svg></button>
+            <input type="range" class="ol-seek" min="0" max="1000" value="0" step="1" aria-label="Seek">
+            <span class="ol-time">0:00 / 0:00</span>
+            <button type="button" class="ol-fs" aria-label="Full screen"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+          </div>
+        </div>
+        <div class="media-status" id="ol-status" role="status"></div>
+        <button type="button" id="ol-retry" hidden></button>
+        <p class="cap"><span class="s">Live phone capture.</span> <span class="s">In the same time per keyframe, InstantGS runs more iterations.</span></p>
+      </div>
+      <div>
+        <h3 class="sub first">Streaming 4D reconstruction</h3>
+        <!-- One packed video (static/stream/stream_{pc,m}.mp4), real time: each panel shows the latest frame its
+             method has finished (paper video Scene 04 timing); counters follow the inline stream data. -->
+        <div class="clock-block cb-stream">
+        <div class="race-clock">
+          <div class="rc-head" aria-hidden="true"><span class="rc-lab">Time</span><span class="rc-right"><span class="rc-val">0.00 s</span></span></div>
+          <div class="rc-track"><span class="rc-fill"></span></div>
+        </div>
+        <div class="grid-wrap stream-wrap" id="stream-grid">
+          <video class="grid-video" muted playsinline loop preload="none" aria-label="Streaming 4D reconstruction: MoRGS-s, MoRGS-s with InstantGS, and ground truth"></video>
+          <noscript><picture><source media="(max-width: 599px)" srcset="static/stream/stream_m.webp"><img class="grid-video" src="static/stream/stream_pc.webp" alt="" style="object-fit: contain"></picture></noscript>
+          <div class="stream-grid">
+            <div class="sc-tile"><span class="sc-tag tl">MoRGS-s</span><span class="sc-tag ctr" title="Frame">1 / 300</span></div>
+            <div class="sc-tile"><span class="sc-tag tl">MoRGS-s + InstantGS</span><span class="sc-tag ctr" title="Frame">1 / 300</span></div>
+            <div class="sc-tile"><span class="sc-tag tl">Ground truth</span><span class="sc-tag ctr" title="Frame">1 / 300</span></div>
+          </div>
+        </div>
+        </div>
+        <p class="cap"><span class="s">N3DV flame steak at 30&nbsp;FPS.</span> <span class="s">MoRGS-s takes 2.8&nbsp;s per frame on average, and 24&nbsp;ms with InstantGS.</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 section-title" id="iteration-title">Training profile</h2>
+    <figure class="fig" id="iteration-figure">
+      <div class="tl-plot" id="iteration-timeline" role="group" aria-labelledby="iteration-title"></div>
+      <ul class="tl-legend" id="iteration-legend" aria-label="Training stages"></ul>
+      <figcaption class="cap">One training iteration on bonsai, compared with the SAD-GS baseline.</figcaption>
+    </figure>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 section-title">Results</h2>
+    <!-- Training time (log axis) vs SSIM, paper Tab. 1 (fast settings + 3DGS and Faster-GS), drawn as SVG at the
+         panel's pixel width; three panels at figure widths of 940 px and up, tabs + one panel below; hand-placed labels. -->
+    <div class="fig sc-fig">
+      <div class="tabs-seg tabs-top" role="tablist" aria-label="Benchmark" id="sc-tabs"></div>
+      <div class="scat" id="scatter" role="group" aria-label="Training time versus SSIM for InstantGS and prior methods"></div>
+    </div>
+    <p class="cap">Averaged over all scenes of each benchmark.</p>
+    <!-- 3DGS vs InstantGS drag slider: the test view of each scene shown in the paper's qualitative figures
+         (static/quality, built by paper-video/InstantGS/tools/web_quality.py); times are scene averages. -->
+    <div class="fig">
+      <div class="tabs-seg tabs-top" role="tablist" aria-label="Benchmark" id="qc-ds"></div>
+      <div class="tabs-seg tabs-top" role="tablist" aria-label="Scene" id="qc-tabs"></div>
+      <div class="qc-stage" id="qc" role="slider" tabindex="0" aria-label="Divider between 3DGS (left) and InstantGS (right)"
+           aria-valuemin="0" aria-valuemax="100" aria-valuenow="50">
+        <span class="sc-tag qc-ta"></span><span class="sc-tag qc-tb"></span>
+        <div class="qc-handle"><span class="qc-knob" aria-hidden="true">&#8249;&#8203;&#8250;</span></div>
+      </div>
+      <div class="media-status" id="qc-status" role="status"></div>
+    </div>
+  </div>
+</section>
+
+<section class="section" id="BibTeX">
+  <div class="container is-max-desktop col">
+    <h2 class="title is-3 section-title">BibTeX</h2>
+    <pre class="bib"><button type="button" class="button is-small copy">Copy</button><code><span class="bl b0">@misc{kim2026instantgs,</span><span class="bl f">  title = {{InstantGS}: Redesigning {3D} Gaussian Splatting for Subsecond Training},</span><span class="bl f">  author = {Kim, Jongyoon and Won, Jungdam},</span><span class="bl f">  year = {2026},</span><span class="bl f">  eprint = {2612.29510},</span><span class="bl f">  archivePrefix = {arXiv},</span><span class="bl f">  primaryClass = {cs.CV},</span><span class="bl f">  url = {https://arxiv.org/abs/2612.29510}</span><span class="bl">}</span></code></pre>
+  </div>
+</section>
+
+</main>
+<footer class="site-foot">The website template is borrowed from <a href="https://github.com/nerfies/nerfies.github.io" target="_blank" rel="noopener">Nerfies</a>.</footer>
+
+
+<script id="media-data">
+// BEGIN race_clock.js
+// After rebuilding, replace the lines below through the matching END marker with the race_clock.js the builder writes (not kept in the site). Keep both markers.
+// Generated by web_hero_race.py from the paper video plan (scene01). Per video frame: training wall time (s)
+// and the speed label shown (1, 20, 1000; 0 = before start / after finish).
+var RACE = {"fps":60,"wall":[0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0,0.0167,0.0333,0.05,0.0667,0.0833,0.1,0.1167,0.1333,0.15,0.1667,0.1833,0.2,0.2167,0.2333,0.25,0.2667,0.2833,0.3,0.3167,0.3333,0.35,0.3667,0.3833,0.4,0.4167,0.4333,0.45,0.4667,0.4833,0.5,0.5167,0.5333,0.55,0.5667,0.5833,0.6,0.6167,0.6333,0.65,0.6667,0.6833,0.7,0.7167,0.7333,0.75,0.7667,0.7833,0.8,0.8167,0.8333,0.85,0.8667,0.8833,0.9,0.9167,0.9333,0.95,0.9667,0.9833,1.0,1.0167,1.0333,1.05,1.0667,1.0833,1.1,1.1167,1.1333,1.15,1.1667,1.1833,1.2,1.2167,1.2333,1.25,1.2667,1.2833,1.3,1.3167,1.3333,1.35,1.3667,1.3833,1.4,1.4167,1.4333,1.45,1.4667,1.4833,1.5,1.5167,1.5333,1.55,1.5667,1.5833,1.6,1.6167,1.6333,1.65,1.6667,1.6833,1.7,1.7167,1.7333,1.75,1.7667,1.7833,1.8,1.8167,1.8333,1.85,1.8667,1.8833,1.9,1.9167,1.9333,1.95,1.9667,1.9833,2.0,2.0167,2.0333,2.05,2.0667,2.0833,2.1,2.1167,2.1333,2.15,2.1667,2.1833,2.2,2.2167,2.2333,2.25,2.2667,2.2833,2.3,2.3167,2.3333,2.35,2.3667,2.3833,2.4,2.4167,2.4333,2.45,2.4667,2.4833,2.5,2.5167,2.5334,2.5504,2.5681,2.5867,2.6067,2.6285,2.6524,2.679,2.7089,2.7428,2.7816,2.8262,2.8776,2.9372,3.0063,3.0867,3.1799,3.2879,3.4126,3.556,3.7197,3.9053,4.1141,4.3464,4.6021,4.88,5.1778,5.492,5.8182,6.1507,6.484,6.8174,7.1507,7.484,7.8174,8.1507,8.484,8.8174,9.1507,9.484,9.8174,10.1507,10.484,10.8174,11.1507,11.484,11.8174,12.1507,12.484,12.8174,13.1507,13.484,13.8174,14.1507,14.484,14.8174,15.1507,15.484,15.8174,16.1507,16.484,16.8174,17.1507,17.484,17.8174,18.1507,18.484,18.8174,19.1507,19.484,19.8174,20.1507,20.484,20.8174,21.1507,21.484,21.8174,22.1507,22.484,22.8174,23.1507,23.484,23.8174,24.1507,24.484,24.8174,25.1507,25.484,25.8174,26.1507,26.484,26.8174,27.1507,27.484,27.8174,28.1507,28.484,28.8174,29.1507,29.484,29.8174,30.1507,30.484,30.8174,31.1507,31.484,31.8174,32.1507,32.484,32.8174,33.1507,33.484,33.8174,34.1507,34.484,34.8174,35.1507,35.484,35.8174,36.1507,36.484,36.8174,37.1507,37.484,37.8174,38.1507,38.484,38.8174,39.1507,39.484,39.8174,40.1507,40.484,40.8174,41.1507,41.484,41.8174,42.1507,42.484,42.8174,43.1507,43.484,43.8174,44.1507,44.484,44.8174,45.1507,45.484,45.8174,46.1507,46.484,46.8174,47.1507,47.484,47.8174,48.1507,48.484,48.8174,49.1507,49.484,49.8174,50.1507,50.484,50.8174,51.1507,51.484,51.8174,52.1507,52.484,52.8174,53.1507,53.484,53.8174,54.1507,54.484,54.8174,55.1507,55.4851,55.828,56.188,56.5743,56.997,57.4683,58.0023,58.6166,59.3323,60.1758,61.1794,62.3829,63.8349,65.5943,67.7318,70.3309,73.4885,77.3147,81.931,87.4666,94.0529,101.8148,110.8593,121.2618,133.0507,146.1919,160.5756,176.0075,192.2081,208.8212,225.4878,242.1545,258.8212,275.4878,292.1545,308.8212,325.4878,342.1545,358.8212,375.4878,392.1545,408.8212,425.4878,442.1545,458.8212,475.4878,492.1545,508.8212,525.4878,542.1545,558.8212,575.4878,592.1545,608.8212,625.4878,642.1545,658.8212,675.4878,692.1545,708.8212,725.4878,742.1545,758.8212,775.4878,792.1545,808.8212,825.4878,842.1545,858.8212,875.4878,892.1545,908.8212,925.4878,942.1545,958.8212,975.4878,992.1545,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212,1008.8212],"speed":[0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,1,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,20,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,1000,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0,0],"ends":{"InstantGS":0.61,"LiteGS":24.71,"SAD-GS":39.45,"3DGS":1002.27},"race_end":436,"geo":{"pc":[720,405,12,1452,822],"m":[480,270,12,972,552]}};
+// END race_clock.js
+// BEGIN stream_clock.js
+// After rebuilding, replace the lines below through the matching END marker with the stream_clock.js the builder writes (not kept in the site). Keep both markers.
+window.STREAM = {"fps":60,"frames":810,"panels":[{"key":"morgs_s","f":[0,173,293,413,534],"n":[1,2,3,4,5],"total":300},{"key":"ours","f":[0,32,33,35,37,39,41,43,45,47,49,51,53,55,57,59,61,63,65,67,69,72,74,75,78,79,82,83,86,87,90,91,94,95,98,99,102,103,106,107,110,111,114,115,118,120,121,123,125,127,129,131,133,135,137,139,141,143,145,147,149,151,153,155,157,159,162,164,166,168,170,171,174,175,178,179,182,183,186,187,190,191,194,195,198,199,202,203,206,207,210,212,214,215,218,219,222,223,226,227,230,231,234,235,238,239,242,243,246,247,250,251,254,256,257,259,261,263,265,267,269,271,273,275,277,279,281,283,285,287,289,291,293,295,298,300,301,303,305,307,309,311,313,315,317,319,321,323,325,327,329,331,333,335,337,339,342,344,345,347,349,351,353,355,357,359,361,363,365,367,369,371,373,375,377,379,381,383,386,388,390,392,394,396,398,400,402,404,406,408,410,412,414,416,418,420,422,423,426,427,430,431,434,435,438,439,442,443,446,447,450,451,454,455,458,459,462,464,466,468,470,471,474,475,478,479,482,483,486,487,490,491,494,495,498,499,502,503,506,507,510,512,513,515,517,519,521,523,525,527,529,531,533,535,537,539,541,543,545,547,549,551,554,556,557,559,561,563,565,567,569,571,573,575,577,579,581,583,585,587,589,591,593,595,598,600,601,603,605,607,609,611,613,615,617,619,621,623,625,627],"n":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300],"total":300},{"key":"gt","f":[0,30,32,34,36,38,40,42,44,46,48,50,52,54,56,58,60,62,64,66,68,70,72,74,76,78,80,82,84,86,88,90,92,94,96,98,100,102,104,106,108,110,112,114,116,118,120,122,124,126,128,130,132,134,136,138,140,142,144,146,148,150,152,154,156,158,160,162,164,166,168,170,172,174,176,178,180,182,184,186,188,190,192,194,196,198,200,202,204,206,208,210,212,214,216,218,220,222,224,226,228,230,232,234,236,238,240,242,244,246,248,250,252,254,256,258,260,262,264,266,268,270,272,274,276,278,280,282,284,286,288,290,292,294,296,298,300,302,304,306,308,310,312,314,316,318,320,322,324,326,328,330,332,334,336,338,340,342,344,346,348,350,352,354,356,358,360,362,364,366,368,370,372,374,376,378,380,382,384,386,388,390,392,394,396,398,400,402,404,406,408,410,412,414,416,418,420,422,424,426,428,430,432,434,436,438,440,442,444,446,448,450,452,454,456,458,460,462,464,466,468,470,472,474,476,478,480,482,484,486,488,490,492,494,496,498,500,502,504,506,508,510,512,514,516,518,520,522,524,526,528,530,532,534,536,538,540,542,544,546,548,550,552,554,556,558,560,562,564,566,568,570,572,574,576,578,580,582,584,586,588,590,592,594,596,598,600,602,604,606,608,610,612,614,616,618,620,622,624,626],"n":[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55,56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85,86,87,88,89,90,91,92,93,94,95,96,97,98,99,100,101,102,103,104,105,106,107,108,109,110,111,112,113,114,115,116,117,118,119,120,121,122,123,124,125,126,127,128,129,130,131,132,133,134,135,136,137,138,139,140,141,142,143,144,145,146,147,148,149,150,151,152,153,154,155,156,157,158,159,160,161,162,163,164,165,166,167,168,169,170,171,172,173,174,175,176,177,178,179,180,181,182,183,184,185,186,187,188,189,190,191,192,193,194,195,196,197,198,199,200,201,202,203,204,205,206,207,208,209,210,211,212,213,214,215,216,217,218,219,220,221,222,223,224,225,226,227,228,229,230,231,232,233,234,235,236,237,238,239,240,241,242,243,244,245,246,247,248,249,250,251,252,253,254,255,256,257,258,259,260,261,262,263,264,265,266,267,268,269,270,271,272,273,274,275,276,277,278,279,280,281,282,283,284,285,286,287,288,289,290,291,292,293,294,295,296,297,298,299,300],"total":300}]};
+// END stream_clock.js
+// BEGIN quality.js
+// After rebuilding, replace the lines below through the matching END marker with the quality.js the builder writes (not kept in the site). Keep both markers.
+// generated by paper-video/InstantGS/tools/web_quality.py
+window.QUALITY = [{"ds": "mipnerf360", "scene": "bicycle", "view": "00010", "3dgs": {"t": 1002.271798, "ssim": 0.7658}, "w": 1237, "h": 822, "ours": {"t": 0.611468, "ssim": 0.7699}}, {"ds": "mipnerf360", "scene": "flowers", "view": "00015", "3dgs": {"t": 682.262434, "ssim": 0.605}, "w": 1256, "h": 828, "ours": {"t": 0.697675, "ssim": 0.6309}}, {"ds": "mipnerf360", "scene": "garden", "view": "00000", "3dgs": {"t": 936.918527, "ssim": 0.8677}, "w": 1280, "h": 829, "ours": {"t": 0.719749, "ssim": 0.8567}}, {"ds": "mipnerf360", "scene": "stump", "view": "00002", "3dgs": {"t": 808.515419, "ssim": 0.7713}, "w": 1245, "h": 825, "ours": {"t": 0.575385, "ssim": 0.8003}}, {"ds": "mipnerf360", "scene": "treehill", "view": "00011", "3dgs": {"t": 759.118605, "ssim": 0.6343}, "w": 1267, "h": 832, "ours": {"t": 0.566435, "ssim": 0.6597}}, {"ds": "mipnerf360", "scene": "room", "view": "00005", "3dgs": {"t": 830.569531, "ssim": 0.9208}, "w": 1280, "h": 853, "ours": {"t": 0.452564, "ssim": 0.9164}}, {"ds": "mipnerf360", "scene": "counter", "view": "00015", "3dgs": {"t": 772.481615, "ssim": 0.909}, "w": 1280, "h": 853, "ours": {"t": 0.605516, "ssim": 0.9009}}, {"ds": "mipnerf360", "scene": "kitchen", "view": "00004", "3dgs": {"t": 932.462649, "ssim": 0.9274}, "w": 1280, "h": 854, "ours": {"t": 0.663607, "ssim": 0.9232}}, {"ds": "mipnerf360", "scene": "bonsai", "view": "00000", "3dgs": {"t": 651.995767, "ssim": 0.9422}, "w": 1280, "h": 853, "ours": {"t": 0.522404, "ssim": 0.9366}}, {"ds": "tandt", "scene": "truck", "view": "00023", "3dgs": {"t": 545.858952, "ssim": 0.8849}, "w": 979, "h": 546, "ours": {"t": 0.545183, "ssim": 0.8895}}, {"ds": "tandt", "scene": "train", "view": "00016", "3dgs": {"t": 470.902846, "ssim": 0.8198}, "w": 980, "h": 545, "ours": {"t": 0.511611, "ssim": 0.8253}}, {"ds": "db", "scene": "drjohnson", "view": "00014", "3dgs": {"t": 1013.252901, "ssim": 0.9053}, "w": 1280, "h": 842, "ours": {"t": 0.343656, "ssim": 0.906}}, {"ds": "db", "scene": "playroom", "view": "00016", "3dgs": {"t": 756.553323, "ssim": 0.9089}, "w": 1264, "h": 832, "ours": {"t": 0.277306, "ssim": 0.9131}}];
+// END quality.js
+// BEGIN timeline.js
+// Replace this block with stdout from paper-video/InstantGS/tools/web_timeline.py. Keep both markers.
+// generated by InstantGS-paper/notes/remeasure_update/apply_media/web_timeline_b.py (paper Fig. 2 overlap rule B)
+window.TIMELINE = {
+  legend: [["pre","Projection","#EE7733"],["sort","Sorting","#33BBEE"],["ren","Rasterization","#EE3377"],["loss","Loss","#7733AA"],["idle","GPU idle","#BDBDBD"],["rb","Rasterization backward","#009988"],["pb","Projection backward","#CC3311"],["opt","Optimizer step","#0077BB"],["fused","Projection backward + Optimizer step",null]],
+  stripePeriodPerHeight: 0.4714045207910317,
+  sadgs: {"total":14281.5,"segments":[["pre",0,8.3],["idle",8.3,8.5],["pre",8.5,20.2],["idle",20.2,20.5],["pre",20.5,23.2],["idle",23.2,23.5],["pre",23.5,30.9],["idle",30.9,31.2],["pre",31.2,56.6],["idle",56.6,56.8],["pre",56.8,68.7],["idle",68.7,68.9],["pre",68.9,83.5],["idle",83.5,83.8],["pre",83.8,89.9],["idle",89.9,90.1],["pre",90.1,101.1],["idle",101.1,101.3],["pre",101.3,114.8],["idle",114.8,115.0],["pre",115.0,119.6],["idle",119.6,119.9],["pre",119.9,123.1],["idle",123.1,123.4],["pre",123.4,130.3],["idle",130.3,130.6],["pre",130.6,146.7],["idle",146.7,146.9],["pre",146.9,157.4],["idle",157.4,157.7],["pre",157.7,164.6],["idle",164.6,164.8],["pre",164.8,175.9],["idle",175.9,176.1],["pre",176.1,184.6],["idle",184.6,184.8],["pre",184.8,220.4],["idle",220.4,220.7],["pre",220.7,223.9],["idle",223.9,224.1],["pre",224.1,237.9],["idle",237.9,238.1],["pre",238.1,244.6],["idle",244.6,244.8],["pre",244.8,247.6],["idle",247.6,247.9],["pre",247.9,270.0],["idle",270.0,270.2],["pre",270.2,272.4],["idle",272.4,272.7],["pre",272.7,274.7],["idle",274.7,274.9],["pre",274.9,579.3],["idle",579.3,579.5],["sort",579.5,580.6],["idle",580.6,580.8],["sort",580.8,589.6],["idle",589.6,596.5],["sort",596.5,597.0],["idle",597.0,607.9],["sort",607.9,643.0],["idle",643.0,645.3],["sort",645.3,648.7],["idle",648.7,649.4],["sort",649.4,650.1],["idle",650.1,650.3],["sort",650.3,658.6],["idle",658.6,658.9],["sort",658.9,659.8],["idle",659.8,660.0],["sort",660.0,660.8],["idle",660.8,661.1],["sort",661.1,677.3],["idle",677.3,677.5],["sort",677.5,678.3],["idle",678.3,678.5],["sort",678.5,694.0],["idle",694.0,694.2],["sort",694.2,695.0],["idle",695.0,695.3],["sort",695.3,710.5],["idle",710.5,710.8],["sort",710.8,711.5],["idle",711.5,711.8],["sort",711.8,725.5],["idle",725.5,725.8],["sort",725.8,726.6],["idle",726.6,726.9],["sort",726.9,742.6],["idle",742.6,742.9],["sort",742.9,743.6],["idle",743.6,743.9],["sort",743.9,758.2],["idle",758.2,758.5],["sort",758.5,759.2],["idle",759.2,759.5],["sort",759.5,763.5],["idle",763.5,763.7],["sort",763.7,764.7],["idle",764.7,765.0],["sort",765.0,765.7],["idle",765.7,765.9],["sort",765.9,768.0],["idle",768.0,773.6],["sort",773.6,774.1],["idle",774.1,782.2],["ren",782.2,2235.8],["idle",2235.8,2236.1],["ren",2236.1,2241.6],["idle",2241.6,2241.9],["ren",2241.9,2243.9],["idle",2243.9,2244.2],["ren",2244.2,2245.6],["idle",2245.6,2251.2],["ren",2251.2,2251.8],["idle",2251.8,2262.3],["ren",2262.3,2263.0],["idle",2263.0,2263.8],["ren",2263.8,2269.3],["idle",2269.3,2288.4],["loss",2288.4,2318.6],["idle",2318.6,2318.8],["loss",2318.8,2331.9],["idle",2331.9,2333.9],["loss",2333.9,2334.2],["idle",2334.2,2335.4],["loss",2335.4,2341.9],["idle",2341.9,2342.2],["loss",2342.2,2355.1],["idle",2355.1,2355.3],["loss",2355.3,2362.6],["idle",2362.6,2364.6],["loss",2364.6,2364.9],["idle",2364.9,2365.6],["loss",2365.6,2371.6],["idle",2371.6,2372.2],["loss",2372.2,2378.3],["idle",2378.3,2378.5],["loss",2378.5,2384.5],["idle",2384.5,2384.8],["loss",2384.8,2391.0],["idle",2391.0,2391.2],["loss",2391.2,2401.9],["idle",2401.9,2402.2],["loss",2402.2,2427.9],["idle",2427.9,2428.2],["loss",2428.2,2605.0],["idle",2605.0,2607.3],["loss",2607.3,2607.6],["idle",2607.6,2608.4],["loss",2608.4,2615.5],["idle",2615.5,2615.7],["loss",2615.7,2616.8],["idle",2616.8,2617.0],["loss",2617.0,2618.2],["idle",2618.2,2618.4],["loss",2618.4,2619.4],["idle",2619.4,2619.6],["loss",2619.6,2620.8],["idle",2620.8,2621.0],["loss",2621.0,2622.1],["idle",2622.1,2622.4],["loss",2622.4,2623.3],["idle",2623.3,2623.6],["loss",2623.6,2624.3],["idle",2624.3,2624.6],["loss",2624.6,2625.5],["idle",2625.5,2625.8],["loss",2625.8,2626.7],["idle",2626.7,2626.9],["loss",2626.9,2628.0],["idle",2628.0,2628.3],["loss",2628.3,2629.2],["idle",2629.2,2629.5],["loss",2629.5,2639.2],["idle",2639.2,2639.5],["loss",2639.5,2645.5],["idle",2645.5,2645.7],["loss",2645.7,2668.8],["idle",2668.8,2669.1],["loss",2669.1,2865.8],["idle",2865.8,2866.1],["loss",2866.1,2876.1],["idle",2876.1,2876.3],["loss",2876.3,2893.0],["idle",2893.0,2893.3],["loss",2893.3,2900.9],["idle",2900.9,2901.1],["loss",2901.1,2911.5],["idle",2911.5,2911.7],["loss",2911.7,2931.3],["idle",2931.3,2931.6],["loss",2931.6,2942.2],["idle",2942.2,2942.4],["loss",2942.4,2967.1],["idle",2967.1,2967.3],["loss",2967.3,2978.9],["idle",2978.9,2979.2],["loss",2979.2,2994.1],["idle",2994.1,2994.3],["rb",2994.3,2997.1],["idle",2997.1,2997.4],["rb",2997.4,3024.6],["idle",3024.6,3024.9],["rb",3024.9,3033.2],["idle",3033.2,3033.5],["rb",3033.5,3051.2],["idle",3051.2,3051.4],["rb",3051.4,3063.7],["idle",3063.7,3064.0],["rb",3064.0,3078.4],["idle",3078.4,3078.7],["rb",3078.7,3083.9],["idle",3083.9,3084.2],["rb",3084.2,3107.2],["idle",3107.2,3107.5],["rb",3107.5,3119.1],["idle",3119.1,3119.3],["rb",3119.3,3302.5],["idle",3302.5,3302.7],["rb",3302.7,3309.2],["idle",3309.2,3309.4],["rb",3309.4,3326.7],["idle",3326.7,3327.0],["rb",3327.0,3329.1],["idle",3329.1,3329.4],["rb",3329.4,3331.5],["idle",3331.5,3331.8],["rb",3331.8,4644.8],["idle",4644.8,4645.0],["pb",4645.0,4692.3],["idle",4692.3,4692.5],["pb",4692.5,5143.2],["idle",5143.2,5143.5],["pb",5143.5,5174.5],["idle",5174.5,5174.7],["pb",5174.7,5192.7],["idle",5192.7,5192.9],["pb",5192.9,5229.3],["idle",5229.3,5229.5],["pb",5229.5,5250.7],["idle",5250.7,5250.9],["pb",5250.9,5282.1],["idle",5282.1,5282.4],["pb",5282.4,5311.2],["idle",5311.2,5311.4],["pb",5311.4,5312.6],["idle",5312.6,5312.8],["pb",5312.8,5318.6],["idle",5318.6,5318.8],["pb",5318.8,5323.1],["idle",5323.1,5323.3],["pb",5323.3,5348.3],["idle",5348.3,5348.6],["pb",5348.6,5350.9],["idle",5350.9,5351.2],["pb",5351.2,5365.0],["idle",5365.0,5365.3],["pb",5365.3,5378.9],["idle",5378.9,5379.2],["pb",5379.2,5402.0],["idle",5402.0,5402.2],["pb",5402.2,5426.0],["idle",5426.0,5426.3],["pb",5426.3,5451.4],["idle",5451.4,5451.6],["pb",5451.6,5479.2],["idle",5479.2,5479.5],["pb",5479.5,5487.7],["idle",5487.7,5488.0],["pb",5488.0,5498.4],["idle",5498.4,5498.7],["pb",5498.7,5511.6],["idle",5511.6,5511.8],["pb",5511.8,5523.8],["idle",5523.8,5524.1],["pb",5524.1,5531.6],["idle",5531.6,5531.9],["pb",5531.9,5535.2],["idle",5535.2,5535.4],["pb",5535.4,5539.8],["idle",5539.8,5540.1],["pb",5540.1,5552.0],["idle",5552.0,5552.3],["pb",5552.3,5557.1],["idle",5557.1,5557.3],["pb",5557.3,5560.6],["idle",5560.6,5560.9],["pb",5560.9,5565.2],["idle",5565.2,5565.5],["pb",5565.5,5569.4],["idle",5569.4,5569.7],["pb",5569.7,5583.2],["idle",5583.2,5583.4],["pb",5583.4,5597.6],["idle",5597.6,5597.9],["pb",5597.9,5613.7],["idle",5613.7,5614.8],["pb",5614.8,5615.1],["idle",5615.1,5616.2],["pb",5616.2,5621.7],["idle",5621.7,5622.3],["pb",5622.3,5622.8],["idle",5622.8,5632.4],["pb",5632.4,5647.1],["idle",5647.1,5647.4],["pb",5647.4,5662.8],["idle",5662.8,5663.0],["pb",5663.0,5677.4],["idle",5677.4,5677.7],["pb",5677.7,5694.7],["idle",5694.7,5695.0],["pb",5695.0,5709.7],["idle",5709.7,5710.3],["pb",5710.3,5710.6],["idle",5710.6,5711.3],["pb",5711.3,5716.8],["idle",5716.8,5721.6],["pb",5721.6,5722.2],["idle",5722.2,5738.1],["pb",5738.1,5754.8],["idle",5754.8,5755.0],["pb",5755.0,5770.7],["idle",5770.7,5770.9],["pb",5770.9,5787.7],["idle",5787.7,5788.0],["pb",5788.0,5817.9],["idle",5817.9,5818.2],["pb",5818.2,5826.6],["idle",5826.6,5826.9],["pb",5826.9,5839.6],["idle",5839.6,5839.8],["pb",5839.8,5853.8],["idle",5853.8,5854.1],["pb",5854.1,5875.4],["idle",5875.4,5875.6],["pb",5875.6,5887.8],["idle",5887.8,5888.1],["pb",5888.1,5923.2],["idle",5923.2,5980.7],["pre",5980.7,5990.3],["idle",5990.3,6000.6],["pre",6000.6,6014.3],["idle",6014.3,6018.7],["pre",6018.7,6021.1],["idle",6021.1,6049.4],["pre",6049.4,6056.0],["idle",6056.0,6062.5],["pre",6062.5,6084.3],["idle",6084.3,6084.5],["pre",6084.5,6094.9],["idle",6094.9,6095.6],["pre",6095.6,6110.7],["idle",6110.7,6110.9],["pre",6110.9,6117.0],["idle",6117.0,6118.5],["pre",6118.5,6129.3],["idle",6129.3,6129.5],["pre",6129.5,6142.7],["idle",6142.7,6142.9],["pre",6142.9,6147.5],["idle",6147.5,6148.9],["pre",6148.9,6152.1],["idle",6152.1,6169.0],["pre",6169.0,6175.1],["idle",6175.1,6178.8],["pre",6178.8,6192.2],["idle",6192.2,6192.4],["pre",6192.4,6201.6],["idle",6201.6,6201.8],["pre",6201.8,6208.7],["idle",6208.7,6209.0],["pre",6209.0,6220.0],["idle",6220.0,6220.2],["pre",6220.2,6228.1],["idle",6228.1,6237.3],["pre",6237.3,6271.9],["idle",6271.9,6272.2],["pre",6272.2,6275.2],["idle",6275.2,6275.5],["pre",6275.5,6289.0],["idle",6289.0,6323.5],["pre",6323.5,6329.5],["idle",6329.5,6334.9],["pre",6334.9,6337.4],["idle",6337.4,6343.6],["pre",6343.6,6359.4],["idle",6359.4,6381.1],["pre",6381.1,6382.2],["idle",6382.2,6397.4],["pre",6397.4,6398.6],["idle",6398.6,6417.5],["pre",6417.5,6707.6],["idle",6707.6,6707.8],["sort",6707.8,6708.9],["idle",6708.9,6709.1],["sort",6709.1,6718.0],["idle",6718.0,6726.1],["sort",6726.1,6726.7],["idle",6726.7,6741.3],["sort",6741.3,6774.8],["idle",6774.8,6776.0],["sort",6776.0,6776.3],["idle",6776.3,6777.6],["sort",6777.6,6778.4],["idle",6778.4,6778.6],["sort",6778.6,6786.1],["idle",6786.1,6786.4],["sort",6786.4,6787.3],["idle",6787.3,6787.6],["sort",6787.6,6788.5],["idle",6788.5,6788.7],["sort",6788.7,6804.1],["idle",6804.1,6804.4],["sort",6804.4,6805.1],["idle",6805.1,6805.3],["sort",6805.3,6820.0],["idle",6820.0,6820.3],["sort",6820.3,6821.0],["idle",6821.0,6821.3],["sort",6821.3,6835.9],["idle",6835.9,6836.2],["sort",6836.2,6837.0],["idle",6837.0,6837.2],["sort",6837.2,6850.1],["idle",6850.1,6850.4],["sort",6850.4,6851.1],["idle",6851.1,6851.4],["sort",6851.4,6866.3],["idle",6866.3,6866.5],["sort",6866.5,6867.3],["idle",6867.3,6867.5],["sort",6867.5,6881.1],["idle",6881.1,6881.4],["sort",6881.4,6882.1],["idle",6882.1,6882.3],["sort",6882.3,6886.1],["idle",6886.1,6886.3],["sort",6886.3,6887.2],["idle",6887.2,6887.5],["sort",6887.5,6888.2],["idle",6888.2,6888.5],["sort",6888.5,6890.6],["idle",6890.6,6897.2],["sort",6897.2,6897.7],["idle",6897.7,6908.4],["ren",6908.4,8305.7],["idle",8305.7,8305.9],["ren",8305.9,8312.1],["idle",8312.1,8312.4],["ren",8312.4,8314.4],["idle",8314.4,8314.7],["ren",8314.7,8316.0],["idle",8316.0,8318.5],["ren",8318.5,8319.0],["idle",8319.0,8332.0],["ren",8332.0,8332.7],["idle",8332.7,8333.5],["ren",8333.5,8339.1],["idle",8339.1,8355.9],["loss",8355.9,8386.0],["idle",8386.0,8386.2],["loss",8386.2,8398.3],["idle",8398.3,8400.1],["loss",8400.1,8400.5],["idle",8400.5,8401.5],["loss",8401.5,8407.9],["idle",8407.9,8408.2],["loss",8408.2,8421.5],["idle",8421.5,8421.7],["loss",8421.7,8429.0],["idle",8429.0,8430.8],["loss",8430.8,8431.1],["idle",8431.1,8431.8],["loss",8431.8,8437.7],["idle",8437.7,8438.0],["loss",8438.0,8444.1],["idle",8444.1,8444.3],["loss",8444.3,8450.4],["idle",8450.4,8450.6],["loss",8450.6,8456.8],["idle",8456.8,8457.1],["loss",8457.1,8465.6],["idle",8465.6,8465.9],["loss",8465.9,8495.6],["idle",8495.6,8495.9],["loss",8495.9,8670.5],["idle",8670.5,8671.5],["loss",8671.5,8671.7],["idle",8671.7,8672.6],["loss",8672.6,8679.2],["idle",8679.2,8679.5],["loss",8679.5,8680.7],["idle",8680.7,8680.9],["loss",8680.9,8682.1],["idle",8682.1,8682.4],["loss",8682.4,8683.3],["idle",8683.3,8683.5],["loss",8683.5,8684.7],["idle",8684.7,8684.9],["loss",8684.9,8686.1],["idle",8686.1,8686.3],["loss",8686.3,8687.2],["idle",8687.2,8687.5],["loss",8687.5,8688.2],["idle",8688.2,8688.5],["loss",8688.5,8689.4],["idle",8689.4,8689.7],["loss",8689.7,8690.6],["idle",8690.6,8690.9],["loss",8690.9,8692.0],["idle",8692.0,8692.3],["loss",8692.3,8693.2],["idle",8693.2,8693.5],["loss",8693.5,8703.2],["idle",8703.2,8703.5],["loss",8703.5,8709.6],["idle",8709.6,8709.8],["loss",8709.8,8728.5],["idle",8728.5,8728.8],["loss",8728.8,8924.0],["idle",8924.0,8924.3],["loss",8924.3,8934.3],["idle",8934.3,8934.6],["loss",8934.6,8950.4],["idle",8950.4,8950.7],["loss",8950.7,8958.4],["idle",8958.4,8958.6],["loss",8958.6,8969.0],["idle",8969.0,8969.3],["loss",8969.3,8990.9],["idle",8990.9,8991.2],["loss",8991.2,9001.8],["idle",9001.8,9002.1],["loss",9002.1,9025.5],["idle",9025.5,9025.7],["loss",9025.7,9037.5],["idle",9037.5,9037.7],["loss",9037.7,9053.9],["idle",9053.9,9054.1],["rb",9054.1,9057.2],["idle",9057.2,9057.5],["rb",9057.5,9083.6],["idle",9083.6,9083.8],["rb",9083.8,9095.2],["idle",9095.2,9095.5],["rb",9095.5,9110.6],["idle",9110.6,9110.8],["rb",9110.8,9123.9],["idle",9123.9,9124.2],["rb",9124.2,9139.9],["idle",9139.9,9140.2],["rb",9140.2,9144.8],["idle",9144.8,9145.0],["rb",9145.0,9168.0],["idle",9168.0,9168.3],["rb",9168.3,9179.6],["idle",9179.6,9179.8],["rb",9179.8,9361.8],["idle",9361.8,9362.1],["rb",9362.1,9373.3],["idle",9373.3,9373.5],["rb",9373.5,9388.3],["idle",9388.3,9388.6],["rb",9388.6,9390.8],["idle",9390.8,9391.0],["rb",9391.0,9392.5],["idle",9392.5,9392.8],["rb",9392.8,10589.8],["idle",10589.8,10590.1],["pb",10590.1,10632.3],["idle",10632.3,10632.6],["pb",10632.6,11019.4],["idle",11019.4,11019.7],["pb",11019.7,11048.3],["idle",11048.3,11048.5],["pb",11048.5,11086.8],["idle",11086.8,11087.0],["pb",11087.0,11659.5],["idle",11659.5,11659.8],["pb",11659.8,11701.0],["idle",11701.0,11701.2],["pb",11701.2,11715.3],["idle",11715.3,11715.6],["pb",11715.6,11749.5],["idle",11749.5,11749.8],["pb",11749.8,11769.5],["idle",11769.5,11769.8],["pb",11769.8,11813.8],["idle",11813.8,11814.0],["pb",11814.0,11845.6],["idle",11845.6,11845.9],["pb",11845.9,11847.0],["idle",11847.0,11847.3],["pb",11847.3,11853.0],["idle",11853.0,11853.2],["pb",11853.2,11857.7],["idle",11857.7,11857.9],["pb",11857.9,11882.6],["idle",11882.6,11882.9],["pb",11882.9,11885.1],["idle",11885.1,11885.4],["pb",11885.4,11899.3],["idle",11899.3,11899.6],["pb",11899.6,11914.2],["idle",11914.2,11914.4],["pb",11914.4,11937.2],["idle",11937.2,11937.4],["pb",11937.4,11968.4],["idle",11968.4,11968.6],["pb",11968.6,11995.1],["idle",11995.1,11995.4],["pb",11995.4,12020.7],["idle",12020.7,12021.0],["pb",12021.0,12042.1],["idle",12042.1,12042.4],["pb",12042.4,12050.1],["idle",12050.1,12050.3],["pb",12050.3,12061.0],["idle",12061.0,12061.2],["pb",12061.2,12075.6],["idle",12075.6,12075.9],["pb",12075.9,12088.3],["idle",12088.3,12088.5],["pb",12088.5,12096.7],["idle",12096.7,12097.0],["pb",12097.0,12100.3],["idle",12100.3,12100.6],["pb",12100.6,12105.3],["idle",12105.3,12105.5],["pb",12105.5,12117.1],["idle",12117.1,12117.4],["pb",12117.4,12121.5],["idle",12121.5,12121.8],["pb",12121.8,12125.2],["idle",12125.2,12125.4],["pb",12125.4,12129.5],["idle",12129.5,12129.8],["pb",12129.8,12133.8],["idle",12133.8,12134.1],["pb",12134.1,12148.0],["idle",12148.0,12148.2],["pb",12148.2,12162.4],["idle",12162.4,12162.7],["pb",12162.7,12178.7],["idle",12178.7,12179.7],["pb",12179.7,12180.0],["idle",12180.0,12181.2],["pb",12181.2,12186.5],["idle",12186.5,12187.0],["pb",12187.0,12187.5],["idle",12187.5,12213.0],["pb",12213.0,12228.4],["idle",12228.4,12228.6],["pb",12228.6,12244.0],["idle",12244.0,12248.3],["pb",12248.3,12262.3],["idle",12262.3,12262.8],["pb",12262.8,12277.1],["idle",12277.1,12277.4],["pb",12277.4,12291.9],["idle",12291.9,12292.3],["pb",12292.3,12292.6],["idle",12292.6,12293.7],["pb",12293.7,12299.1],["idle",12299.1,12299.8],["pb",12299.8,12300.3],["idle",12300.3,12309.5],["pb",12309.5,12326.2],["idle",12326.2,12326.4],["pb",12326.4,12342.0],["idle",12342.0,12342.3],["pb",12342.3,12360.9],["idle",12360.9,12361.2],["pb",12361.2,12388.8],["idle",12388.8,12389.1],["pb",12389.1,12398.0],["idle",12398.0,12398.2],["pb",12398.2,12411.2],["idle",12411.2,12411.4],["pb",12411.4,12425.9],["idle",12425.9,12426.1],["pb",12426.1,12449.7],["idle",12449.7,12450.0],["pb",12450.0,12471.8],["idle",12471.8,12472.1],["pb",12472.1,12483.8],["idle",12483.8,12484.0],["pb",12484.0,12492.0],["idle",12492.0,12492.3],["pb",12492.3,12517.0],["idle",12517.0,12781.7],["opt",12781.7,12787.8],["idle",12787.8,12892.7],["opt",12892.7,12932.4],["idle",12932.4,12932.7],["opt",12932.7,12962.8],["idle",12962.8,12963.0],["opt",12963.0,12974.8],["idle",12974.8,12975.0],["opt",12975.0,13001.5],["idle",13001.5,13001.8],["opt",13001.8,13013.9],["idle",13013.9,13014.1],["opt",13014.1,13025.7],["idle",13025.7,13026.0],["opt",13026.0,13035.0],["idle",13035.0,13035.2],["opt",13035.2,13068.2],["idle",13068.2,13068.5],["opt",13068.5,13100.4],["idle",13100.4,13100.6],["opt",13100.6,13131.3],["idle",13131.3,13131.6],["opt",13131.6,13143.4],["idle",13143.4,13143.7],["opt",13143.7,13170.7],["idle",13170.7,13171.0],["opt",13171.0,13187.0],["idle",13187.0,13187.3],["opt",13187.3,13208.4],["idle",13208.4,13208.7],["opt",13208.7,13217.6],["idle",13217.6,13217.9],["opt",13217.9,13259.9],["idle",13259.9,13260.1],["opt",13260.1,13280.5],["idle",13280.5,13280.8],["opt",13280.8,13297.8],["idle",13297.8,13298.0],["opt",13298.0,13308.5],["idle",13308.5,13308.8],["opt",13308.8,13326.3],["idle",13326.3,13326.5],["opt",13326.5,13338.1],["idle",13338.1,13338.3],["opt",13338.3,13349.3],["idle",13349.3,13349.5],["opt",13349.5,13357.5],["idle",13357.5,13357.8],["opt",13357.8,13378.1],["idle",13378.1,13378.4],["opt",13378.4,13409.8],["idle",13409.8,13410.1],["opt",13410.1,13440.8],["idle",13440.8,13441.0],["opt",13441.0,13452.5],["idle",13452.5,13452.7],["opt",13452.7,13479.7],["idle",13479.7,13479.9],["opt",13479.9,13492.1],["idle",13492.1,13492.4],["opt",13492.4,13503.9],["idle",13503.9,13504.1],["opt",13504.1,13513.2],["idle",13513.2,13513.5],["opt",13513.5,13545.2],["idle",13545.2,13545.5],["opt",13545.5,13589.5],["idle",13589.5,13589.8],["opt",13589.8,13624.4],["idle",13624.4,13624.7],["opt",13624.7,13637.2],["idle",13637.2,13637.5],["opt",13637.5,13662.8],["idle",13662.8,13663.1],["opt",13663.1,13679.8],["idle",13679.8,13680.0],["opt",13680.0,13691.9],["idle",13691.9,13692.1],["opt",13692.1,13702.5],["idle",13702.5,13702.7],["opt",13702.7,13742.7],["idle",13742.7,13743.0],["opt",13743.0,14281.2],["idle",14281.2,14281.5]]},
+  instantgs: {"total":546.7,"segments":[["pre",0,52.2],["idle",52.2,52.4],["sort",52.4,53.4],["sort",53.4,55.6],["sort",55.6,57.8],["idle",57.8,58.2],["sort",58.2,65.2],["idle",65.2,65.2],["sort",65.2,79.7],["idle",79.7,79.7],["sort",79.7,93.4],["idle",93.4,93.5],["sort",93.5,106.5],["idle",106.5,106.6],["sort",106.6,123.6],["idle",123.6,123.6],["sort",123.6,123.8],["sort",123.8,125.6],["sort",125.6,127.3],["sort",127.3,127.6],["sort",127.6,127.8],["ren",127.8,208.5],["idle",208.5,208.6],["loss",208.6,208.9],["rb",208.9,245.7],["loss",245.7,251.6],["rb",251.6,423.2],["idle",423.2,423.3],["fused",423.3,544.3],["idle",544.3,546.7]]},
+};
+// END timeline.js
+</script>
+<script>
+  if (location.protocol === "file:") {
+    var home = document.querySelector('.author a[href="../"]');
+    if (home) home.setAttribute("href", "../index.html");
+  }
+
+  function selectTab(el, index) {
+    Array.prototype.forEach.call(el.children, function (button, i) {
+      button.setAttribute("aria-selected", i === index ? "true" : "false");
+      button.tabIndex = i === index ? 0 : -1;                             // roving tabindex: one tab stop per tab row
+    });
+  }
+  function tabs(el, labels, onPick, initial) {
+    labels.forEach(function (l, i) {
+      var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "tab"); b.textContent = l;
+      b.addEventListener("click", function () {
+        selectTab(el, i); onPick(i);
+      });
+      el.appendChild(b);
+    });
+    selectTab(el, initial === undefined ? 0 : initial);
+    if (initial === undefined) onPick(0);
+    if (el.hasAttribute("data-keys")) return;                              // rows rebuilt in place keep one listener
+    el.setAttribute("data-keys", "");
+    el.addEventListener("keydown", function (e) {                          // Left / Right wrap around, Home / End: select and focus
+      var bs = [].slice.call(el.children), i = bs.indexOf(e.target), n = bs.length;
+      var j = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: n - 1 }[e.key];
+      if (i < 0 || j === undefined) return;
+      e.preventDefault();
+      var next = bs[(j + n) % n]; next.focus(); if (next.getAttribute("aria-selected") !== "true") next.click();
+    });
+  }
+  // Hero videos: each grid is ONE video (12 scenes / 2x2 race) with an HTML overlay. The shared clock, the
+  // speed label and each tile's "done" state are read from the time of the frame on screen
+  // (requestVideoFrameCallback), so text and picture never disagree. The 12-scene grid plays at 1x real
+  // time (training time = video time - 0.5 s); the race follows the paper video's 1x -> 20x -> 1000x ramp
+  // using the inline per-frame training times.
+  // Prefetch queue: the first screen loads first; once its video is fully buffered, the media
+  // further down is fetched one item at a time in page order, so it is ready before the reader scrolls there.
+  // Anything the reader scrolls near first is still started at once by its own IntersectionObserver.
+  // Skipped under Save-Data or a 2G connection.
+  var PF = [];
+  function prefetch(fn, rank) { PF.push([rank, fn]); }
+  function waitForMedia(v, event, ready, timeout) {
+    return new Promise(function (resolve) {
+      var timer;
+      function finish() {
+        clearTimeout(timer);
+        v.removeEventListener(event, check);
+        v.removeEventListener("error", finish);
+        v.removeEventListener("suspend", finish);
+        resolve();
+      }
+      function check() { if (ready()) finish(); }
+      v.addEventListener(event, check);
+      v.addEventListener("error", finish);
+      v.addEventListener("suspend", finish);
+      timer = setTimeout(finish, timeout);
+      if (v.error) finish();
+      else check();
+    });
+  }
+  function mediaReady(v) {
+    return waitForMedia(v, "canplaythrough", function () { return v.readyState >= 4; }, 15000);
+  }
+  function bufferedAll(v) {
+    return waitForMedia(v, "progress", function () {
+      var b = v.buffered;
+      return Number.isFinite(v.duration) && b.length === 1 && b.start(0) <= 0.05 && b.end(0) >= v.duration - 0.05;
+    }, 30000);
+  }
+  function bufferedStart(v, play, safety) {
+    var timer = 0, sampleEnd = 0, sampledAt = 0, rate = 0;
+    function cancel() { clearTimeout(timer); timer = 0; }
+    function start() { cancel(); play(); }
+    function check(e) {
+      // iOS Safari loads no media data before play() and reports it with "suspend" at readyState < 2;
+      // waiting for a buffer there would hold the clip on its poster until the 10 s safety timer.
+      if (timer && !navigator.connection && e && e.type === "suspend" && v.readyState < 2 && !v.seeking && !v.error) { start(); return; }
+      var b = v.buffered, position = v.currentTime, duration = v.duration;
+      var bufferedEnd = position;
+      for (var i = 0; i < b.length; i++) {
+        if (b.start(i) <= position && b.end(i) >= position) { bufferedEnd = b.end(i); break; }
+      }
+      var now = performance.now(), elapsed = now - sampledAt;
+      // Only credit growth in the range from the start. A seek can open a separate range.
+      var prefix = b.length && b.start(0) <= 0.05 ? b.end(0) : 0;
+      if (prefix > sampleEnd && elapsed >= 150) {
+        var sample = (prefix - sampleEnd) * 1000 / elapsed;
+        rate = rate ? 0.65 * rate + 0.35 * sample : sample;
+        sampleEnd = prefix;
+        sampledAt = now;
+      }
+      if (!timer || v.readyState < 2 || v.seeking || !Number.isFinite(duration)) return;
+      var connection = navigator.connection;
+      // NetInfo supplies a fast path at the first decoded frame, before a stable sample exists.
+      // 7 Mbit/s is about 2.5x the largest autoplay bitrate (race_pc, 2.65 Mbit/s).
+      var fast = connection && !connection.saveData && connection.downlink >= 7;
+      var playback = (duration - position) / v.playbackRate;
+      // Reserve part of the playback window for throughput and frame-size variation.
+      if (fast || bufferedEnd >= duration - 0.05 ||
+          (rate > 0 && now - sampledAt <= 1000 && bufferedEnd > position &&
+           (duration - bufferedEnd) / rate <= playback * safety)) start();
+    }
+    ["loadeddata", "canplay", "progress", "suspend", "seeked"].forEach(function (event) {
+      v.addEventListener(event, check);
+    });
+    v.addEventListener("error", cancel);
+    return {
+      request: function () {
+        if (timer || !v.paused || v.error) return;
+        v.preload = "auto";
+        timer = setTimeout(start, 10000);
+        check();
+        if (!navigator.connection && v.readyState < 2 && v.networkState === 1) start();             // idle network before any data: already suspended (iOS)
+      },
+      cancel: cancel,
+      reset: function () { cancel(); sampleEnd = rate = 0; sampledAt = performance.now(); }
+    };
+  }
+  // A gesture after autoplay is refused retries the clips currently in view.
+  var VIDS = [], locked = false;
+  function onGesture() {
+    if (!locked) return;
+    locked = false;
+    VIDS.forEach(function (it) {
+      var v = it.video;
+      if (!it.wrap.classList.contains("blocked")) return;
+      if (!it.visible() || !it.ready()) { locked = true; return; }
+      if (!v.paused) return;
+      it.cancelStart();
+      if (v.currentTime) v.currentTime = 0;
+      it.play();
+    });
+  }
+  ["touchend", "click", "keydown"].forEach(function (t) { addEventListener(t, onGesture, { capture: true, passive: true }); });
+  // Reader pause (looping clips): a click, a tap (the browser sends no click after a scroll drag) or Space / Enter on the
+  // focused clip toggles it. The clocks follow the frame on screen, so they freeze and resume with the video. A held clip
+  // stays paused through the off-screen observer, scrubbing and the autoplay gate; the blocked path keeps its own button.
+  function holdable(wrap, v, resume, cancelStart) {
+    var held = false, name = v.getAttribute("aria-label");
+    var mark = document.createElement("span"); mark.className = "vp-mark"; mark.setAttribute("aria-hidden", "true");
+    mark.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+    wrap.appendChild(mark);
+    wrap.setAttribute("data-pause", ""); wrap.tabIndex = 0; wrap.setAttribute("role", "button");
+    function label() {                                                     // "Play" whenever a play mark or button is shown (held or blocked)
+      var v2 = held || wrap.classList.contains("blocked") ? "Play: " : "Pause: ";
+      if (wrap.getAttribute("aria-label") !== v2 + name) wrap.setAttribute("aria-label", v2 + name);
+    }
+    function toggle() {
+      if (wrap.classList.contains("blocked")) return;                     // the gesture handler starts it
+      held = !held; wrap.classList.toggle("held", held); label();
+      if (held) { cancelStart(); v.pause(); } else if (v.getAttribute("src")) resume();
+    }
+    wrap.addEventListener("click", toggle);
+    wrap.addEventListener("keydown", function (e) {
+      if (e.target !== wrap || (e.key !== " " && e.key !== "Enter") || e.repeat) return;
+      e.preventDefault(); toggle();
+    });
+    new MutationObserver(label).observe(wrap, { attributes: true, attributeFilter: ["class"] });
+    label();
+    return function () { return held; };
+  }
+  function imgLoaded(src) { return new Promise(function (res) { var i = new Image(); i.onload = i.onerror = res; i.src = src; }); }
+  function fmtT(w) {
+    return w < 10 ? w.toFixed(2) + " s" : w < 100 ? w.toFixed(1) + " s" : Math.floor(w).toLocaleString("en-US") + " s";
+  }
+  // Scrub: pressing / dragging a clock bar moves its video to that point (paused while held, playing again on
+  // release). toT(p) maps a bar fraction 0..1 to video time. Mouse drags start at once; on touch a horizontal
+  // move starts the drag and a tap jumps, so a vertical swipe over the bar still scrolls the page. Arrow keys step 5 %.
+  // Frame cache (user 12-12, option B): seeking an H.264 video decodes from the last keyframe, far too slow for a
+  // 60 fps drag. While the video plays, each frame of the bar's span is copied once (rVFC) into a JPEG blob; a drag
+  // then shows the cached frame in an <img> over the video at once, and the video seeks there only on release.
+  // Key = frame index at q per second; one JPEG encode in flight; gaps fill on the next loop; a new source clears it.
+  function frameCache(wrap, v, t0, t1, q) {
+    var map = new Map(), cv = document.createElement("canvas"), cx = null, enc = false, src = "", dead = false;
+    var generation = 0, pendingImage = null;
+    function still() {
+      var image = document.createElement("img");
+      image.className = "grid-video scrub-still";
+      image.alt = "";
+      return image;
+    }
+    var img = still();
+    img.style.display = "none";
+    v.parentNode.insertBefore(img, v.nextSibling);
+    function clear() { generation++; map.forEach(function (frame) { URL.revokeObjectURL(frame.url); }); map.clear(); src = v.currentSrc; }
+    function grab(t) {
+      if (dead || enc || t < t0 - 1 / q || t > t1 + 1 / q || !v.videoWidth) return;
+      if (v.currentSrc !== src) clear();
+      var scale = devicePixelRatio > 1 ? 1 : Math.min(1, v.clientWidth / v.videoWidth);
+      var w = Math.round(v.videoWidth * scale), h = Math.round(v.videoHeight * scale);
+      if (!w || !h) return;
+      if (cv.width !== w || cv.height !== h) { clear(); cv.width = w; cv.height = h; }
+      var k = Math.round(t * q); if (map.has(k)) return;
+      if (!cx) cx = cv.getContext("2d");
+      var g = generation; enc = true;
+      try {
+        cx.drawImage(v, 0, 0, w, h);
+        cv.toBlob(function (b) { enc = false; if (b && g === generation && src === v.currentSrc && !map.has(k)) map.set(k, { url: URL.createObjectURL(b), time: t }); }, "image/jpeg", 0.7);
+      } catch (e) { dead = true; enc = false; }                            // tainted canvas (file://): plain seeks only
+    }
+    if (v.requestVideoFrameCallback) {
+      var cb = function (now, m) { if (!v.paused && !v.seeking) grab(m.mediaTime); v.requestVideoFrameCallback(cb); };
+      v.requestVideoFrameCallback(cb);
+    }
+    v.addEventListener("emptied", clear);
+    return {
+      get: function (t) {
+        if (v.currentSrc !== src) return null;
+        var k = Math.round(t * q);
+        for (var d = 0; d <= 2; d++) { if (map.has(k + d)) return map.get(k + d); if (map.has(k - d)) return map.get(k - d); }
+        return null;
+      },
+      show: function (frame, displayed, failed) {
+        pendingImage = null;
+        if (img.getAttribute("src") === frame.url && img.style.display !== "none") { displayed(); return; }
+        var next = pendingImage = still();
+        next.onload = function () {
+          if (pendingImage !== next) return;
+          pendingImage = null;
+          img.replaceWith(next); img = next;
+          wrap.setAttribute("data-still", "");
+          displayed();
+        };
+        next.onerror = function () {
+          if (pendingImage !== next) return;
+          pendingImage = null; failed();
+        };
+        next.src = frame.url;
+      },
+      cancel: function () { pendingImage = null; },
+      hide: function () { pendingImage = null; img.style.display = "none"; wrap.removeAttribute("data-still"); }
+    };
+  }
+  function scrub(wrap, v, toT, show, resume, cancelStart, q, playbackClock, canSeek) {
+    var clock = wrap.parentNode.querySelector(".race-clock"), track = clock.querySelector(".rc-track"), fill = track.querySelector(".rc-fill");
+    var grip = document.createElement("span"); grip.className = "rc-grip"; fill.appendChild(grip);
+    clock.setAttribute("data-scrub", ""); track.tabIndex = 0; track.setAttribute("role", "slider");
+    track.setAttribute("aria-label", "Seek: " + clock.querySelector(".rc-lab").textContent.toLowerCase());
+    track.setAttribute("aria-valuemin", "0"); track.setAttribute("aria-valuemax", "100");
+    syncScrub(clock.querySelector(".rc-val"), fill);
+    var st = null, drag = false, want = null, pending = null, releasing = false, preview = false, last;
+    var fc = frameCache(wrap, v, toT(0), toT(1), q);
+    function eligible() { return canSeek(drag || pending !== null); }
+    function frac(x) { var r = track.getBoundingClientRect(); return Math.min(1, Math.max(0, (x - r.left) / r.width)); }
+    // One seek at a time. A new target replaces the queued one; a new drag cancels the previous release.
+    function step() {
+      if (pending !== null || want === null) return;
+      var target = pending = want;
+      want = null;
+      playbackClock.seek(target, function (ok) {
+        pending = null;
+        if (!ok) { want = null; releasing = false; return; }
+        if (want !== null && want !== target) { step(); return; }
+        want = null;
+        if (!preview) { fc.hide(); playbackClock.redraw(); }
+        if (releasing) { releasing = false; resume(); }
+      });
+    }
+    function go(p) {
+      if (!eligible()) return false;
+      releasing = false;
+      cancelStart(); v.pause(); last = toT(p);
+      var frame = fc.get(last);
+      preview = !!frame;
+      if (frame) {
+        want = null;
+        var target = last;
+        show(target, "bar");
+        fc.show(frame, function () {
+          show(target, "bar");
+          show(frame.time, "text");
+        }, function () {
+          preview = false; want = target; step();
+        });
+      } else { fc.cancel(); want = last; step(); }
+      return true;
+    }
+    function release() {
+      if (last === undefined) return;
+      fc.cancel();
+      preview = false; releasing = true;
+      want = last; last = undefined;
+      step();
+    }
+    function begin(x) {
+      if (!go(frac(x))) return;
+      drag = true; track.classList.add("drag");
+    }
+    clock.addEventListener("pointerdown", function (e) {
+      if (!eligible() || e.button > 0 || e.clientY < track.getBoundingClientRect().top - 8) return;   // the label row stays inert
+      st = { x: e.clientX, y: e.clientY, id: e.pointerId };
+      if (e.pointerType === "mouse") { e.preventDefault(); clock.setPointerCapture(e.pointerId); begin(e.clientX); }
+    });
+    clock.addEventListener("pointermove", function (e) {
+      if (!st || e.pointerId !== st.id) return;
+      if (drag) { go(frac(e.clientX)); return; }
+      var dx = Math.abs(e.clientX - st.x), dy = Math.abs(e.clientY - st.y);
+      if (dx > 6 && dx > dy) { clock.setPointerCapture(e.pointerId); begin(e.clientX); }
+      else if (dy > 6) st = null;                                          // a vertical swipe: leave it to the page
+    });
+    function end(e, tap) {
+      if (!st || e.pointerId !== st.id) return;
+      if (!drag && tap) go(frac(e.clientX));                               // touch tap: jump there
+      var moved = drag || tap; st = null; drag = false; track.classList.remove("drag");
+      if (moved) release();
+    }
+    clock.addEventListener("pointerup", function (e) { end(e, true); });
+    clock.addEventListener("pointercancel", function (e) { end(e, false); });
+    track.addEventListener("keydown", function (e) {
+      var d = { ArrowLeft: -0.05, ArrowRight: 0.05, Home: -1, End: 1 }[e.key];
+      if (d === undefined || !eligible()) return;
+      e.preventDefault();
+      if (go(Math.min(1, Math.max(0, parseFloat(fill.style.width || "0") / 100 + d)))) release();
+    });
+    return {
+      active: function () { return drag || releasing; },
+      cancel: function () {
+        st = null; drag = releasing = preview = false;
+        want = pending = null; last = undefined;
+        track.classList.remove("drag");
+        fc.hide();
+      }
+    };
+  }
+  function syncScrub(val, fill) {
+    var track = fill.parentNode;
+    track.setAttribute("aria-valuenow", Math.round(parseFloat(fill.style.width || "0")));
+    track.setAttribute("aria-valuetext", val.textContent);
+  }
+  // Text and "done" states follow the frame on screen; the bar alone runs on every display refresh, extrapolated
+  // from the last presented frame (owner 12-22: no 0.02 s steps). It leads the picture by under one frame.
+  function followClock(wrap, v, show, visible, presented) {
+    var hasFrames = !!v.requestVideoFrameCallback;
+    var mt = null, at = 0, floor = 0, lastTime = null, raf = 0, waiting = false, poster = true, seek = null;
+    function live() { return !poster && !wrap.classList.contains("blocked") && !wrap.hasAttribute("data-still") && !wrap.hasAttribute("data-video-cover"); }
+    function time() {
+      if (hasFrames) return mt;
+      return v.readyState >= 2 && !v.seeking ? v.currentTime : null;
+    }
+    function redraw() {
+      var t = time();
+      if (t === null || !live()) return;
+      if (lastTime !== null && t < lastTime) floor = 0;
+      lastTime = t;
+      floor = Math.max(floor, t);
+      show(floor, "bar");
+      show(t, "text");
+    }
+    function running() { return visible() && !v.paused && !v.ended; }
+    function stop() {
+      if (raf) cancelAnimationFrame(raf);
+      raf = 0;
+    }
+    function refresh() {
+      if (!running()) stop();
+      else if (!raf) raf = requestAnimationFrame(tick);
+    }
+    function tick() {
+      raf = 0;
+      if (!running()) return;
+      if (live() && !seek && !v.seeking) {
+        if (!hasFrames && !waiting) redraw();
+        else if (mt !== null) {
+          var advance = waiting ? 0 : Math.min(1 / 60, Math.max(0, performance.now() - at) * v.playbackRate / 1000);
+          var duration = Number.isFinite(v.duration) ? v.duration : Infinity;
+          floor = Math.max(floor, Math.min(duration, mt + advance));
+          show(floor, "bar");
+        }
+      }
+      refresh();
+    }
+    function sampleAt(target) {
+      // Allow rounding to the media clock's microsecond precision at a 60 fps sample boundary.
+      return Math.floor((target + 0.000001) * 60);
+    }
+    function matches(t, target) {
+      return t !== null && Math.round(t * 60) === sampleAt(target);
+    }
+    function finishSeek() {
+      if (!seek || v.seeking || !seek.ended || time() === null) return;
+      if (hasFrames && !seek.frameReady && !matches(mt, seek.target)) return;
+      var done = seek.done;
+      seek = null;
+      poster = false;
+      redraw();
+      if (done) done(true);
+    }
+    function startSeek(target, done, requestedAt, restoring) {
+      floor = 0;
+      seek = { target: target, done: done, requestedAt: requestedAt, restoring: restoring, ended: false, frameReady: false };
+    }
+    if (hasFrames) {
+      var cb = function (now, m) {
+        var t = m.mediaTime;
+        if (!seek && v.seeking) startSeek(v.currentTime);
+        if (!seek || !(m.presentationTime < seek.requestedAt)) {
+          var previous = mt;
+          if (mt !== null && t < mt) floor = 0;                          // native loop wraps to the beginning
+          mt = lastTime = t; at = performance.now(); waiting = false;
+          if (seek) {
+            // On a source change a startup frame can reach the compositor while the restore seek is pending.
+            seek.frameReady = !seek.restoring || matches(t, seek.target) || (!v.paused && Math.round(t * 60) > sampleAt(seek.target));
+            finishSeek();
+          } else if (live()) {
+            if (v.paused && previous !== t) { floor = t; redraw(); }
+            else show(mt, "text");
+          }
+          if (presented && !v.seeking) presented(m.presentationTime);
+        }
+        refresh();
+        v.requestVideoFrameCallback(cb);
+      };
+      v.requestVideoFrameCallback(cb);
+    }
+    v.addEventListener("play", function () {
+      poster = false; at = performance.now();
+      if (!seek && !v.seeking) redraw();
+      refresh();
+    });
+    v.addEventListener("playing", refresh);
+    v.addEventListener("waiting", function () { waiting = true; });
+    v.addEventListener("canplay", function () { if (!hasFrames) waiting = false; });
+    ["pause", "ended"].forEach(function (e) { v.addEventListener(e, function () {
+      stop();
+      var t = time();
+      if (!seek && t !== null && live()) show(t, "text");
+    }); });
+    v.addEventListener("seeking", function () {
+      if (!seek) startSeek(v.currentTime);
+      seek.ended = false;
+    });
+    v.addEventListener("seeked", function () {
+      if (!seek) startSeek(v.currentTime);
+      seek.ended = true;
+      finishSeek();
+    });
+    v.addEventListener("loadeddata", finishSeek);
+    if (!hasFrames && presented) ["playing", "timeupdate", "seeked"].forEach(function (event) {
+      v.addEventListener(event, function () {
+        if (time() !== null) presented(performance.now());
+      });
+    });
+    function reset() { stop(); seek = null; lastTime = mt = null; floor = at = 0; waiting = false; poster = true; }
+    v.addEventListener("emptied", reset);
+    v.addEventListener("error", function () {
+      var done = seek && seek.done;
+      reset();
+      if (done) done(false);
+    });
+    return {
+      time: function () { return poster ? null : time(); },
+      seek: function (target, done, restoring) {
+        if (Number.isFinite(v.duration)) target = Math.min(target, v.duration);
+        startSeek(target, done, performance.now(), restoring);
+        if (!v.seeking && v.readyState >= 2 && v.currentTime === target && (!hasFrames || matches(mt, target))) {
+          seek.ended = true;
+          finishSeek();
+        } else v.currentTime = target;
+      },
+      redraw: redraw,
+      reset: reset,
+      refresh: refresh
+    };
+  }
+  function loopingClock(wrap, v, show, source, lazy, safety, toT, q, layoutBlock) {
+    var mq = matchMedia("(max-width: 599px)"), visible = false, seen = false, armed = false;
+    var restoreTime = null, cancelRestore, scrubber, cover, attempt, sourceLayout;
+    var clock = followClock(wrap, v, show, function () { return visible; }, presented);
+    function ready() { return !held() && (!scrubber || !scrubber.active()); }
+    function showSourceLayout() {
+      if (layoutBlock) layoutBlock.setAttribute("data-layout", sourceLayout);
+    }
+    function setCover(next) {
+      if (next) {
+        next.className = "grid-video scrub-still";
+        next.setAttribute("aria-hidden", "true");
+        if (cover) cover.replaceWith(next);
+        else v.parentNode.insertBefore(next, v.nextSibling);
+        wrap.setAttribute("data-video-cover", "");
+      } else if (cover) {
+        cover.remove();
+        wrap.removeAttribute("data-video-cover");
+        showSourceLayout();
+      }
+      cover = next;
+    }
+    function blocked() { return wrap.classList.contains("blocked"); }
+    function coverPoster() {
+      var image = document.createElement("img");
+      image.alt = ""; image.src = v.poster;
+      setCover(image);
+      showSourceLayout();
+      show(1e9);
+    }
+    function unblock() {
+      if (!attempt.played || !attempt.presented) return;
+      attempt = null;
+      wrap.classList.remove("blocked");
+      setCover(null);
+      clock.redraw();
+    }
+    function presented(at) {
+      if (!attempt || !blocked() || at < attempt.at) return;
+      attempt.presented = true;
+      unblock();
+    }
+    function play() {
+      if (!visible || !ready() || !v.paused) return;
+      var request = attempt = { at: performance.now(), played: false, presented: false };
+      v.play().then(function () {
+        if (attempt !== request) return;
+        if (blocked()) { request.played = true; unblock(); }
+        else attempt = null;
+      }, function (err) {
+        if (attempt !== request) return;
+        attempt = null;
+        if (err.name !== "NotAllowedError") return;
+        locked = true;
+        if (cancelRestore) cancelRestore();
+        restoreTime = null;
+        if (scrubber) scrubber.cancel();
+        clock.reset();
+        coverPoster(); wrap.classList.add("blocked");
+        if (!wrap.querySelector(".vp-btn")) {
+          var b = document.createElement("button"); b.type = "button"; b.className = "vp-btn"; b.setAttribute("aria-label", "Play");
+          b.innerHTML = '<svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M8 5v14l11-7z" fill="currentColor"/></svg>';
+          wrap.appendChild(b);
+        }
+      });
+    }
+    var gate = bufferedStart(v, play, safety);
+    if (toT) scrubber = scrub(wrap, v, toT, show, play, gate.cancel, q, clock,
+      function (continuing) {
+        return restoreTime === null && !cover && !blocked() && v.readyState >= (continuing ? 1 : 2);
+      });
+    var held = holdable(wrap, v, resumeHeld, gate.cancel);
+    function selected() { return source + (mq.matches ? "m" : "pc"); }
+    function replaceSource(base, position) {
+      restoreTime = position;
+      if (cancelRestore) cancelRestore();
+      attempt = null;
+      gate.reset();
+      v.pause();
+      clock.reset();
+      if (scrubber) scrubber.cancel();
+      sourceLayout = mq.matches ? "mobile" : "desktop";
+      v.poster = base + ".webp";
+      if (blocked()) coverPoster();
+      else if (!cover) {
+        showSourceLayout();
+        show(1e9);                                                      // the poster shows the final frame
+      }
+      if (restoreTime !== null) {
+        v.preload = "auto";
+        function restore() {
+          cancelRestore();
+          clock.seek(restoreTime, restored, true);
+        }
+        function restored(ok) {
+          restoreTime = null;
+          if (cover && !blocked()) {
+            setCover(null);
+            if (ok) clock.redraw();
+            else show(1e9);
+          }
+          if (visible && ready()) gate.request();
+        }
+        function fail() { cancelRestore(); restored(false); }
+        cancelRestore = function () {
+          v.removeEventListener("loadedmetadata", restore);
+          v.removeEventListener("error", fail);
+          cancelRestore = null;
+        };
+        v.addEventListener("loadedmetadata", restore);
+        v.addEventListener("error", fail);
+      }
+      v.src = base + ".mp4";
+    }
+    function resumeHeld() {
+      var base = selected();
+      if (v.getAttribute("src") !== base + ".mp4") {
+        var position = restoreTime === null ? clock.time() : restoreTime;
+        if (!cover && position !== null) {
+          var still = document.createElement("canvas");
+          still.width = v.videoWidth; still.height = v.videoHeight;
+          try {
+            still.getContext("2d").drawImage(v, 0, 0);
+            setCover(still);
+          } catch (e) { /* The current frame may be unavailable during a seek. */ }
+        }
+        replaceSource(base, position);
+      }
+      play();                                                           // keep the user gesture for browsers that defer decoding
+    }
+    function pick() {
+      var base = selected();
+      if (v.getAttribute("src") === base + ".mp4") return;
+      var position = restoreTime;
+      if (held() && position === null) position = clock.time();
+      // Use the same pre-play buffering heuristic as bufferedStart. Keep the decoded frame until resume.
+      if (held() && !navigator.connection && position !== null) return;
+      replaceSource(base, position);
+      if (visible && ready()) {
+        if (cover && !blocked()) play();
+        else gate.request();
+      }
+    }
+    function arm() {
+      if (armed) return;
+      armed = true; pick();
+      if (mq.addEventListener) mq.addEventListener("change", pick); else mq.addListener(pick);
+    }
+    VIDS.push({ video: v, wrap: wrap, cancelStart: gate.cancel, ready: ready,
+      visible: function () { return visible; }, play: play });
+    if (lazy) {
+      new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { o.disconnect(); arm(); } }, { rootMargin: "300px 0px" }).observe(wrap);
+      prefetch(function () { arm(); v.preload = "auto"; return bufferedAll(v); }, lazy);
+    } else arm();
+    new IntersectionObserver(function (es) {
+      visible = es[es.length - 1].isIntersecting;
+      if (visible) {
+        arm();
+        if (ready()) {
+          if (seen && restoreTime === null) v.currentTime = 0;
+          seen = false;
+          if (cover && !blocked()) play();
+          else gate.request();
+        }
+      }
+      else {
+        gate.cancel();
+        if (!v.paused) { v.pause(); seen = true; }
+      }
+      clock.refresh();
+    }, { threshold: 0.25 }).observe(wrap);
+  }
+  function heroClock(wrap, name, timing, lazy, inv) {
+    var block = wrap.parentNode, v = wrap.querySelector("video");
+    var val = block.querySelector(".rc-val"), fill = block.querySelector(".rc-fill"), spd = block.querySelector(".rc-speed");
+    var tiles = [].slice.call(wrap.querySelectorAll(".sc-tile"));
+    var finals = tiles.map(function (t) { return t.querySelector(".sc-tag.br").textContent; });   // paper values
+    var ends = finals.map(function (f) { return parseFloat(f.replace(/,/g, "")); });
+    var LAST = ends.indexOf(Math.max.apply(null, ends));
+    function show(t, part) {                                               // part: "text", "bar" or both (undefined)
+      var s = timing(t, ends[LAST], part);                                       // {w: training time, p: bar 0..1, x: speed}
+      if (part !== "bar") {
+        tiles.forEach(function (el, i) { el.classList.toggle("done", s.w >= ends[i]); });
+        val.textContent = s.w >= ends[LAST] ? finals[LAST] : fmtT(Math.max(0, s.w));
+      }
+      if (fill && part !== "text") fill.style.width = (100 * Math.min(1, Math.max(0, s.p))).toFixed(3) + "%";
+      if (fill && inv && part !== "bar") syncScrub(val, fill);
+      if (part === "bar") return;
+      if (spd) spd.textContent = s.x ? s.x.toLocaleString("en-US") + "×" : "";   // speed label: race only
+    }
+    // The grid encodes about 86% of its bytes in the first second.
+    loopingClock(wrap, v, show, "static/hero/" + name + "_", lazy, name === "grid" ? 0.40 : 0.85,
+      inv && function (p) { return inv(p, ends[LAST]); }, 60, name === "grid" ? block : null);
+  }
+  (function () {                                                           // shadow under a clock only while it is stuck
+    var cs = [].slice.call(document.querySelectorAll(".race-clock")), q = false;
+    function upd() { q = false; cs.forEach(function (c) {
+      c.classList.toggle("stuck", c.parentNode.getBoundingClientRect().top < -1 && c.getBoundingClientRect().top <= 0.5); }); }
+    addEventListener("scroll", function () { if (!q) { q = true; requestAnimationFrame(upd); } }, { passive: true });
+    upd();
+  })();
+  function fitTags(stage, left, right, fraction) {
+    var width, leftSpace, rightSpace;
+    function update() {
+      var s = fraction();
+      left.style.visibility = s * width >= leftSpace ? "visible" : "hidden";
+      right.style.visibility = (1 - s) * width >= rightSpace ? "visible" : "hidden";
+    }
+    function measure() {
+      var box = stage.getBoundingClientRect();
+      width = box.width;
+      leftSpace = left.getBoundingClientRect().right - box.left + 2;
+      rightSpace = box.right - right.getBoundingClientRect().left + 2;
+      update();
+    }
+    var observer = new ResizeObserver(measure);
+    [stage, left, right].forEach(function (el) { observer.observe(el, { box: "border-box" }); });
+    measure();
+    return update;
+  }
+  function bindDividerKeys(slider, fraction, move) {
+    slider.addEventListener("keydown", function (e) {
+      var s = fraction();
+      switch (e.key) {
+        case "Home": s = 0; break;
+        case "End": s = 1; break;
+        case "ArrowLeft":
+        case "ArrowDown": s -= 0.05; break;
+        case "ArrowRight":
+        case "ArrowUp": s += 0.05; break;
+        case "PageDown": s -= 0.10; break;
+        case "PageUp": s += 0.10; break;
+        default: return;
+      }
+      e.preventDefault();
+      move(Math.min(1, Math.max(0, s)));
+    });
+  }
+  (function () {                                                           // online-reconstruction slider player
+    var CLIPS = [["Indoor", "indoor", 26.5], ["Outdoor", "outdoor", 10]];   // [label, file, duration s: shown before the file loads]             // clips start where both views are lit
+    var root = document.getElementById("ol-player"), stage = root.querySelector(".ol-stage");
+    var cx = root.querySelector(".ol-cv").getContext("2d"), cv2 = root.querySelector(".ol-cv2"), cx2 = cv2.getContext("2d");
+    var v = root.querySelector(".ol-v");
+    var hd = root.querySelector(".ol-handle");
+    var seek = root.querySelector(".ol-seek"), tm = root.querySelector(".ol-time"), fsb = root.querySelector(".ol-fs");
+    var sel = document.getElementById("ol-tabs"), status = document.getElementById("ol-status");
+    var retry = document.getElementById("ol-retry"), big = root.querySelector(".ol-big");
+    var s = 0.5, started = false, dragging = false, pend = null;
+    var current = null, displayed = null, posterTask;
+    var updateTags = fitTags(stage, stage.querySelector(".t-a"), stage.querySelector(".t-b"), function () { return s; });
+    function mmss(t) { t = Math.max(0, Math.floor(t || 0)); return Math.floor(t / 60) + ":" + ("0" + t % 60).slice(-2); }
+    function draw(src) {
+      cx.fillStyle = "#fff"; cx.fillRect(0, 0, 1280, 1088);
+      cx.drawImage(src, 2, 0, 636, 360, 0, 0, 636, 360);                    // camera input
+      cx.drawImage(src, 642, 0, 636, 360, 644, 0, 636, 360);                // top view
+      cx.drawImage(src, 0, 360, 1280, 720, 0, 368, 1280, 720);              // i3DGS, full width underneath
+      cx2.drawImage(src, 0, 1080, 1280, 720, 0, 0, 1280, 720);              // ours, on the clipped overlay
+      place();
+    }
+    function place() {                                                       // divider move without redrawing the canvases
+      cv2.style.clipPath = "inset(0 0 0 " + (100 * s) + "%)";
+      hd.style.left = (100 * s) + "%";
+      var value = String(Math.round(100 * s));
+      if (hd.getAttribute("aria-valuenow") !== value) hd.setAttribute("aria-valuenow", value);
+      updateTags();
+    }
+    var pp = root.querySelector(".ol-pp");
+    function ui() {
+      var d = v.duration || (current && CLIPS[current.index][2]);
+      if (!dragging) seek.value = d ? Math.round(1000 * v.currentTime / d) : 0;
+      tm.textContent = current === displayed ? mmss(v.currentTime) + " / " + mmss(d) : "—";
+      root.classList.toggle("playing", !v.paused && !v.ended); root.classList.toggle("started", started); root.classList.toggle("ended", v.ended);
+      pp.setAttribute("aria-label", !v.paused && !v.ended ? "Pause" : "Play"); seek.setAttribute("aria-valuetext", tm.textContent);   // screen readers: current action and time
+    }
+    function commit() {
+      displayed = current;
+      stage.removeAttribute("aria-busy");
+      status.textContent = "";
+      ui();
+    }
+    function drawVideo() {
+      if (!started || v.readyState < 2 || v.seeking) return;
+      if (!current.still) {
+        // Keep a frame to restore if this clip has no poster.
+        var frame = document.createElement("canvas");
+        frame.width = v.videoWidth; frame.height = v.videoHeight;
+        frame.getContext("2d").drawImage(v, 0, 0);
+        current.still = frame;
+      }
+      draw(v);
+      if (current !== displayed) commit();
+    }
+    if (v.requestVideoFrameCallback) {
+      var cb = function () { drawVideo(); ui(); v.requestVideoFrameCallback(cb); };
+      v.requestVideoFrameCallback(cb);
+    } else {
+      var raf = 0;
+      function start() { if (!raf && !v.paused && !v.ended) raf = requestAnimationFrame(tick); }
+      function tick() {
+        raf = 0;
+        if (v.paused || v.ended) return;
+        drawVideo(); ui(); start();
+      }
+      function stop() { if (raf) cancelAnimationFrame(raf); raf = 0; }
+      v.addEventListener("play", start);
+      v.addEventListener("pause", stop);
+      v.addEventListener("ended", stop);
+    }
+    ["play", "pause", "ended", "durationchange", "timeupdate"].forEach(function (e) { v.addEventListener(e, ui); });
+    ["loadeddata", "seeked"].forEach(function (event) {
+      v.addEventListener(event, function () { drawVideo(); ui(); });
+    });
+    function resetVideo() {
+      v.pause(); started = dragging = false; pend = null;
+      v.removeAttribute("src"); v.load();
+    }
+    function fail(state, media) {
+      var label = CLIPS[state.index][0];
+      resetVideo();
+      if (displayed) {
+        current = displayed;
+        selectTab(sel, current.index);
+        draw(current.still);
+      }
+      stage.removeAttribute("aria-busy");
+      status.textContent = label + " " + media + " could not load." +
+        (displayed ? " Showing " + CLIPS[displayed.index][0] + "." : "");
+      if (media === "preview" && state !== current) {
+        retry.textContent = "Play " + label;
+        retry.hidden = false;
+        retry.onclick = function () { pp.focus({preventScroll:true}); load(state.index); toggle(); };
+      }
+      ui();
+    }
+    function load(i) {                                                       // poster now; the video file on first play or seek
+      resetVideo();
+      var state = current = {index: i, still: null, posterFailed: false};
+      selectTab(sel, i);
+      retry.hidden = true;
+      stage.setAttribute("aria-busy", "true");
+      status.textContent = "Loading " + CLIPS[i][0] + "…";
+      cx.clearRect(0, 0, cx.canvas.width, cx.canvas.height);
+      cx2.clearRect(0, 0, cx2.canvas.width, cx2.canvas.height);
+      s = 0.5;
+      place();
+      ui();
+      var image = new Image();
+      image.src = "static/online/online_" + CLIPS[i][1] + ".jpg";
+      posterTask = image.decode().then(function () {
+        if (current !== state) return;
+        state.still = image;
+        if (current !== displayed) { draw(image); commit(); }
+      }, function () {
+        if (current !== state || state.still) return;
+        state.posterFailed = true;
+        if (!started) fail(state, "preview");
+      });
+    }
+    function ensure() {
+      var src = "static/online/online_" + CLIPS[current.index][1] + ".mp4";
+      if (v.getAttribute("src") === src) return;
+      if (current !== displayed) {
+        stage.setAttribute("aria-busy", "true");
+        status.textContent = "Loading " + CLIPS[current.index][0] + "…";
+      }
+      v.src = src; v.load();
+    }
+    v.addEventListener("error", function () { if (v.error) fail(current, "video"); });
+    v.addEventListener("loadedmetadata", function () { if (pend !== null) { v.currentTime = v.duration * pend; pend = null; } });
+    function toggle() {
+      if (!v.paused && !v.ended) { v.pause(); return; }
+      wake();
+      var state = current;
+      ensure();
+      if (v.ended) v.currentTime = 0;
+      started = true;
+      v.play().catch(function (error) {
+        if (current !== state || !v.hasAttribute("src") || error.name === "AbortError") return;
+        if (state.posterFailed && !state.still) fail(state, "video");
+        else { started = false; ui(); }
+      });
+    }
+    big.addEventListener("click", function (event) {
+      if (event.detail === 0 && document.activeElement === big) pp.focus({preventScroll:true});
+      toggle();
+    });
+    pp.addEventListener("click", toggle);
+    seek.addEventListener("input", function () {
+      wake();
+      dragging = true; started = true; ensure();
+      if (v.duration) v.currentTime = v.duration * seek.value / 1000; else pend = seek.value / 1000;
+    });
+    seek.addEventListener("change", function () { dragging = false; });
+    var fsEl = root.requestFullscreen ? "requestFullscreen" : (root.webkitRequestFullscreen ? "webkitRequestFullscreen" : null);
+    // iPhone Safari has no element fullscreen: drop the button (a [hidden] rule would lose to .ol-fs display).
+    if (!fsEl) fsb.remove();
+    else fsb.addEventListener("click", function () {
+      var r = document.fullscreenElement || document.webkitFullscreenElement
+        ? (document.exitFullscreen || document.webkitExitFullscreen).call(document) : root[fsEl]();
+      if (r && r.catch) r.catch(function () {});                             // denied by the browser: stay inline
+    });
+    function setS(e) {                                                       // divider follows the pointer
+      var r = stage.getBoundingClientRect(); s = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); place();
+    }
+    var down = null;
+    stage.addEventListener("pointerdown", function (e) {
+      if (e.target.closest(".ol-big")) return;
+      var r = stage.getBoundingClientRect(); if (e.clientY - r.top < r.height * 368 / 1088) return;   // insets: no drag
+      down = e; stage.setPointerCapture(e.pointerId); setS(e);
+    });
+    stage.addEventListener("pointermove", function (e) { if (down) setS(e); });
+    stage.addEventListener("pointerup", function () { down = null; });
+    stage.addEventListener("pointercancel", function () { down = null; });
+    bindDividerKeys(hd, function () { return s; }, function (value) { s = value; place(); });
+    new IntersectionObserver(function (es) {
+      if (!es[es.length - 1].isIntersecting && !v.paused) v.pause();
+    }, { threshold: 0.5 }).observe(stage);
+    tabs(sel, CLIPS.map(function (c) { return c[0]; }), load, 0);
+    function wake() { if (!current) load(0); }
+    new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { o.disconnect(); wake(); } }, { rootMargin: "800px 0px" }).observe(stage);
+    prefetch(function () { wake(); return posterTask; }, 2);
+  })();
+  if (window.QUALITY) (function () {                                       // 3DGS vs InstantGS still-image slider
+    var DS = [["Mip-NeRF360", "mipnerf360"], ["Tanks&Temples", "tandt"], ["Deep Blending", "db"]];
+    var scenes = DS.map(function (d) { return QUALITY.filter(function (q) { return q.ds === d[1]; }); });
+    // The two images enter the stage with their first decoded pair (no source-less <img> in the markup).
+    var st = document.getElementById("qc"), status = document.getElementById("qc-status"), a, b;
+    var hd = st.querySelector(".qc-handle"), ta = st.querySelector(".qc-ta"), tb = st.querySelector(".qc-tb");
+    var datasets = document.getElementById("qc-ds"), sel = document.getElementById("qc-tabs");
+    var s = 0.5, req = 0, activeDataset, displayed = null, want = [0, 0];
+    var updateTags = fitTags(st, ta, tb, function () { return s; });
+    function fmtS(t) { return t >= 100 ? Math.round(t).toLocaleString("en-US") + " s" : fmtT(t); }   // rounded like the paper (fmtT floors, for the clocks)
+    function place() {
+      if (b) b.style.clipPath = "inset(0 0 0 " + (100 * s) + "%)";
+      hd.style.left = (100 * s) + "%";
+      st.setAttribute("aria-valuenow", Math.round(100 * s));
+      updateTags();
+    }
+    function show(i, j) {                                                    // swap both sides together, after both decode
+      var q = scenes[i][j];
+      want = [i, j];
+      var n = ++req, base = "static/quality/" + q.scene, ia = new Image(), ib = new Image();
+      var showing = displayed ? " Showing " + displayed.scene + "." : "";
+      st.setAttribute("aria-busy", "true");
+      status.textContent = "Loading " + q.scene + "…" + showing;
+      ia.className = "qc-a"; ib.className = "qc-b"; ia.decoding = ib.decoding = "async";
+      ia.src = base + "_3dgs.webp"; ib.src = base + "_ours.webp";
+      Promise.all([ia.decode(), ib.decode()]).then(function () {
+        if (n !== req) return;
+        st.dataset.dataset = q.ds;
+        if (a) { a.remove(); b.remove(); }
+        a = ia; b = ib;
+        a.alt = "3DGS rendering of " + q.scene; b.alt = "InstantGS rendering of " + q.scene;
+        st.prepend(a, b);
+        ta.textContent = "3DGS · " + fmtS(q["3dgs"].t); tb.textContent = "InstantGS · " + fmtS(q.ours.t);
+        place();
+        displayed = {dataset: i, index: j, scene: q.scene};
+        st.removeAttribute("aria-busy");
+        status.textContent = "";
+      }, function () {
+        if (n !== req) return;
+        if (displayed) {
+          selectTab(datasets, displayed.dataset);
+          showScenes(displayed.dataset, displayed.index);
+        }
+        st.removeAttribute("aria-busy");
+        status.textContent = q.scene + " could not load." + showing;
+      });
+    }
+    function showScenes(i, j) {
+      if (i === activeDataset) { selectTab(sel, j); return; }
+      var restoreFocus = sel.contains(document.activeElement);
+      activeDataset = i;
+      sel.textContent = "";
+      tabs(sel, scenes[i].map(function (q) { return q.scene; }), function (index) { show(i, index); }, j);
+      if (restoreFocus) sel.children[j].focus({preventScroll:true});
+    }
+    function setS(e) { var r = st.getBoundingClientRect(); s = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)); place(); }
+    var down = null;
+    st.addEventListener("pointerdown", function (e) { down = e; st.setPointerCapture(e.pointerId); setS(e); });
+    st.addEventListener("pointermove", function (e) { if (down) setS(e); });
+    st.addEventListener("pointerup", function () { down = null; });
+    st.addEventListener("pointercancel", function () { down = null; });
+    bindDividerKeys(st, function () { return s; }, function (value) { s = value; place(); });
+    place();
+    tabs(datasets, DS.map(function (d) { return d[0]; }), function (i) { showScenes(i, 0); show(i, 0); }, 0);
+    showScenes(0, 0);
+    function wake() { if (!req) show(0, 0); }
+    new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { o.disconnect(); wake(); } }, { rootMargin: "800px 0px" }).observe(st);
+    prefetch(function () { wake(); return imgLoaded("static/quality/" + scenes[want[0]][want[1]].scene + "_ours.webp"); }, 4);
+    prefetch(function () {                                                   // the other scenes: files only (decoded when picked)
+      return Promise.all(QUALITY.map(function (q) {
+        return Promise.all([imgLoaded("static/quality/" + q.scene + "_3dgs.webp"), imgLoaded("static/quality/" + q.scene + "_ours.webp")]);
+      }));
+    }, 6);
+  })();
+  if (window.STREAM) (function () {                                        // streaming race: real-time frame counters
+    var wrap = document.getElementById("stream-grid"), v = wrap.querySelector("video");
+    var tiles = [].slice.call(wrap.querySelectorAll(".sc-tile")), ctr = tiles.map(function (t) { return t.querySelector(".ctr"); });
+    var P = STREAM.panels;
+    var block = wrap.parentNode, val = block.querySelector(".rc-val"), fill = block.querySelector(".rc-fill");
+    var T0 = P[2].f[1] / STREAM.fps, SPAN = P[2].total / 30;                 // clock 0 = first new GT frame; full at 300 frames (10 s)
+    function show(t, part) {                                               // part: "text", "bar" or both (undefined)
+      var f = Math.round(t * STREAM.fps), w = Math.min(SPAN, Math.max(0, t - T0));
+      if (part !== "text") fill.style.width = (100 * w / SPAN).toFixed(3) + "%";
+      if (part === "bar") return;
+      val.textContent = (w >= 10 ? w.toFixed(1) : w.toFixed(2)) + " s";
+      syncScrub(val, fill);
+      P.forEach(function (p, i) {
+        var lo = 0, hi = p.f.length - 1;                                     // last key at or before frame f
+        while (lo < hi) { var mid = (lo + hi + 1) >> 1; if (p.f[mid] <= f) lo = mid; else hi = mid - 1; }
+        var n = p.n[lo];
+        ctr[i].textContent = n + " / " + p.total;                         // frame counter, number only
+        tiles[i].classList.toggle("done", n >= p.total);
+      });
+    }
+    loopingClock(wrap, v, show, "static/stream/stream_", 3, 0.85, function (p) { return T0 + p * SPAN; }, 15, block);
+  })();
+  (function () {                                                           // Results: training time vs SSIM (paper Tab. 1)
+    var B = ["Mip-NeRF360", "Tanks&Temples", "Deep Blending"];
+    var R = [["3DGS", [[820, .816], [508, .852], [885, .907]]], ["Faster-GS", [[168, .817], [115, .854], [145, .907]]],
+             ["DashGaussian", [[162, .817], [133, .850], [107, .908]]], ["Taming-3DGS", [[143, .795], [95.6, .836], [98.2, .903]]],
+             ["ShorterSplatting", [[101, .812], [106, .847], [83.4, .898]]], ["FastGS", [[79.3, .798], [66.2, .842], [63.1, .904]]],
+             ["SAD-GS", [[40.8, .820], [69.8, .857], [31.4, .908]]], ["LiteGS", [[29.5, .815], [35.0, .844], [20.3, .908]]],
+             ["InstantGS", [[0.60, .822], [0.53, .857], [0.31, .910]], 1]];
+    // Mip-NeRF360: DashGaussian (162 s) sits just left of Faster-GS (168 s) at identical SSIM.
+    // Keep their labels in time order. Offsets are in pixels relative to the indicated side.
+    var P = [
+      { "3DGS": ["S"], "Faster-GS": ["E", -1, -8], "DashGaussian": ["W", 0, -1], "Taming-3DGS": ["W"], "ShorterSplatting": ["W", 0, 2], "FastGS": ["E"], "SAD-GS": ["W"], "LiteGS": ["W", 0, 3] },
+      { "3DGS": ["N"], "Faster-GS": ["W"], "DashGaussian": ["W"], "Taming-3DGS": ["W"], "ShorterSplatting": ["W"], "FastGS": ["E"], "SAD-GS": ["W"], "LiteGS": ["W"] },
+      { "3DGS": ["S"], "Faster-GS": ["SW", 4], "DashGaussian": ["NE", -4], "Taming-3DGS": ["S"], "ShorterSplatting": ["W"], "FastGS": ["W"], "SAD-GS": ["N"], "LiteGS": ["SW", 4] }];
+    var root = document.getElementById("scatter"), tabsEl = document.getElementById("sc-tabs"), cur = 0, panels = [], NS = "http://www.w3.org/2000/svg";
+    function rootScale() { return parseFloat(getComputedStyle(document.documentElement).fontSize) / 16; }   // charts: 16 px-root units, scaled by the viewBox
+    function wide() { return root.parentNode.clientWidth >= 940; }           // same test as the CSS container query (panels >= 300 px)
+    window.__scat = [];                                                       // label collisions (checked by the capture script)
+    function el(n, a, t) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (t != null) e.textContent = t; return e; }
+    function bindPlotKeys(svg, targets) {
+      svg.addEventListener("keydown", function (e) {
+        var delta = { ArrowLeft: -1, ArrowUp: -1, ArrowRight: 1, ArrowDown: 1 }[e.key];
+        var i = targets.indexOf(e.target);
+        if (!delta || i < 0) return;
+        e.preventDefault();
+        var next = targets[(i + delta + targets.length) % targets.length];
+        targets[i].tabIndex = -1; next.tabIndex = 0; next.focus();
+      });
+    }
+    function sec(t) { return (t < 10 ? t.toFixed(2) : t < 100 ? t.toFixed(1) : Math.round(t).toLocaleString("en-US")) + " s"; }
+    function panel(box, b, named) {
+      var k = rootScale(), W = box.clientWidth / k, H = 300, m = { l: 40, r: 12, t: named ? 40 : 28, b: 38 }, pw = W - m.l - m.r, ph = H - m.t - m.b;
+      // per-benchmark y range: InstantGS 10% below the top and the lowest method 10% above the axis in every panel
+      var ys = R.map(function (r) { return r[1][b][1]; }), ours = ys[ys.length - 1], lo = Math.min.apply(null, ys);
+      var span = (ours - lo) / 0.8, y1 = ours + 0.1 * span, y0 = y1 - span, X0 = Math.log10(0.1), X1 = Math.log10(1500);
+      var step = span > 0.025 ? 0.01 : 0.005, dec = 3;                     // SSIM always to three decimals
+      function X(t) { return m.l + pw * (Math.log10(t) - X0) / (X1 - X0); }
+      function Y(v) { return m.t + ph * (1 - (v - y0) / (y1 - y0)); }
+      var sm = W < 297, svg = el("svg", { width: W * k, height: H * k, viewBox: "0 0 " + W + " " + H, "class": sm ? "sm" : "" });   // < 297 px (320 px phones): the old 11/13 px text
+      box.appendChild(svg);
+      if (named) svg.appendChild(el("text", { "class": "pn", x: 0, y: 12 }, B[b]));
+      svg.appendChild(el("text", { "class": "ttl", x: m.l, y: m.t - 10, "text-anchor": "end" }, "SSIM"));
+      svg.appendChild(el("path", { "class": "ax", d: "M" + m.l + " " + m.t + "V" + (m.t + ph) + "H" + (W - m.r) }));
+      for (var v = Math.ceil(y0 / step - 1e-6) * step; v <= y1 + 1e-9; v += step) {
+        svg.appendChild(el("line", { "class": "ax", x1: m.l - 4, x2: m.l, y1: Y(v), y2: Y(v) }));
+        svg.appendChild(el("text", { "class": "tk", x: m.l - 7, y: Y(v) + 4, "text-anchor": "end" }, v.toFixed(dec)));
+      }
+      [0.1, 1, 10, 100, 1000].forEach(function (t) {
+        svg.appendChild(el("line", { "class": "ax", x1: X(t), x2: X(t), y1: m.t + ph, y2: m.t + ph + 4 }));
+        svg.appendChild(el("text", { "class": "tk", x: X(t), y: m.t + ph + 17, "text-anchor": "middle" }, t.toLocaleString("en-US") + " s"));
+      });
+      svg.appendChild(el("text", { "class": "ttl", x: m.l + pw / 2, y: H - 3, "text-anchor": "middle" }, "Training time (log scale)"));
+      var pts = R.map(function (r) { var p = r[1][b]; return { n: r[0], t: p[0], s: p[1], x: X(p[0]), y: Y(p[1]), o: !!r[2] }; });
+      var boxes = pts.map(function (p) { var r = p.o ? 6 : 4; return { n: p.n + "*", x0: p.x - r, x1: p.x + r, y0: p.y - r, y1: p.y + r }; });
+      pts.forEach(function (p) {
+        var d = p.o ? ["NE", -6, -3] : P[b][p.n], dir = d[0], dx = d[1] || 0, dy = d[2] || 0, h = p.o ? (sm ? 13 : 14) : (sm ? 11 : 12.5), g = 7;
+        var t = el("text", { "class": "lb" + (p.o ? " ours" : "") }, p.o ? p.n + " · " + sec(p.t) : p.n); svg.appendChild(t);
+        var w = t.getBBox().width, x = p.x + dx, y = p.y + dy, a = "middle";
+        if (dir === "E") { x += g; y += h * 0.36; a = "start"; } else if (dir === "W") { x -= g; y += h * 0.36; a = "end"; }
+        else { y += dir[0] === "N" ? -g - 1 : g + h - 2; if (dir[1] === "E") a = "start"; if (dir[1] === "W") a = "end"; }
+        t.setAttribute("x", x); t.setAttribute("y", y); t.setAttribute("text-anchor", a); p.lb = t;
+        var bx = a === "start" ? x : a === "end" ? x - w : x - w / 2, q = { n: p.n, x0: bx, x1: bx + w, y0: y - h * 0.8, y1: y + h * 0.22 };
+        boxes.forEach(function (o) { if (o.n !== p.n + "*" && q.x0 < o.x1 && q.x1 > o.x0 && q.y0 < o.y1 && q.y1 > o.y0) window.__scat.push(W + " " + B[b] + ": " + p.n + " x " + o.n); });
+        if (q.x0 < 0 || q.x1 > W) window.__scat.push(W + " " + B[b] + ": " + p.n + " off-panel");
+        boxes.push(q);
+      });
+      pts.forEach(function (p, i) {
+        var lab = p.n + " · " + sec(p.t) + " · SSIM " + p.s.toFixed(3);
+        var radius = p.o ? 6 : 4;
+        p.c = el("circle", { "class": "pt" + (p.o ? " ours" : ""), cx: p.x, cy: p.y, r: radius, tabindex: i === 0 ? 0 : -1, role: "img", "aria-label": lab });
+        p.c.addEventListener("focus", function () { show(p); }); p.c.addEventListener("blur", hide);
+        svg.append(p.c, el("circle", { class: "pt-focus-ring", cx: p.x, cy: p.y, r: radius + 3, "aria-hidden": "true" }));
+        p.tip = lab;
+      });
+      // tooltip: method label or nearest dot within 24 px on hover / tap, dot on focus
+      var tip = document.createElement("div"); tip.className = "sc-tip"; box.appendChild(tip); var on = null;
+      function show(p) {
+        if (on === p) return; hide(); on = p; p.lb.classList.add("hi"); if (!p.o) p.c.classList.add("hi");
+        tip.textContent = p.tip; tip.style.display = "block";
+        var tw = tip.getBoundingClientRect().width, l = Math.max(0, Math.min(box.getBoundingClientRect().width - tw, p.x * k - tw / 2));
+        var top = (p.y - (p.o ? 28 : 10)) * k - tip.offsetHeight;   // InstantGS: clear its own label
+        tip.style.left = l + "px"; tip.style.top = (top < 0 ? (p.y + 12) * k : top) + "px";
+      }
+      function hide() { if (!on) return; on.lb.classList.remove("hi"); on.c.classList.remove("hi"); on = null; tip.style.display = "none"; }
+      function near(e) {
+        // Chrome can retarget a tap near a focusable dot. Use the label under the finger.
+        var target = e.pointerType === "touch" ? document.elementFromPoint(e.clientX, e.clientY) : e.target;
+        var namedPoint = pts.find(function (p) { return p.lb === target; });
+        if (namedPoint) {
+          if (e.pointerType === "touch" && e.type === "pointerdown") e.preventDefault();
+          show(namedPoint); return;
+        }
+        var r = svg.getBoundingClientRect(), x = (e.clientX - r.left) / k, y = (e.clientY - r.top) / k, best = null, bd = 24 * 24;
+        pts.forEach(function (p) { var d = (p.x - x) * (p.x - x) + (p.y - y) * (p.y - y); if (d < bd) { bd = d; best = p; } });
+        best ? show(best) : hide();
+      }
+      svg.addEventListener("pointermove", near); svg.addEventListener("pointerdown", near);
+      svg.addEventListener("pointerleave", function (e) {
+        if (e.pointerType !== "mouse") return;
+        var focused = pts.find(function (p) { return p.c.matches(":focus-visible"); });
+        if (focused) show(focused); else hide();
+      });
+      bindPlotKeys(svg, pts.map(function (p) { return p.c; }));
+      panels.push({ svg: svg, hide: hide });
+    }
+    function iterationTimeline() {
+      var box = document.getElementById("iteration-timeline"), data = window.TIMELINE;
+      var stages = Object.fromEntries(data.legend.map(function ([key, name, color]) { return [key, { name, color }]; }));
+      var legend = document.getElementById("iteration-legend"), tip = document.createElement("div");
+      var svg, lastWidth, active = null, selected = 0;
+      var heading = document.getElementById("iteration-title");
+      // Rows follow from the bar height: method label, then its bar; the zoom wedge keeps a 46 px drop.
+      var h = 24, sadY = 26, methodY = sadY + h + 28, sameY = methodY + 10, zoomY = sameY + h + 46, hitHeight = 44;
+      var period = h * data.stripePeriodPerHeight;
+
+      tip.className = "sc-tip";
+      data.legend.forEach(function ([key, name, color]) {
+        var chip = document.createElement("li"), swatch = document.createElement("span");
+        swatch.setAttribute("aria-hidden", "true");
+        swatch.style.background = key === "fused"
+          ? "repeating-linear-gradient(135deg, " + stages.pb.color + " 0 " + period / 32 + "rem, " +
+            stages.opt.color + " " + period / 32 + "rem " + period / 16 + "rem)"
+          : color;
+        // Phone legend: the fused name breaks after "+" (the <br> shows only there).
+        var parts = name.split(" + ");
+        if (parts.length === 2) {
+          var lineBreak = document.createElement("br");
+          lineBreak.className = "tl-br";
+          var text = document.createElement("span");
+          text.append(parts[0] + " +", lineBreak, " " + parts[1]);
+          chip.append(swatch, text);
+        } else chip.append(swatch, name);
+        legend.appendChild(chip);
+      });
+
+      function hide() {
+        if (!active) return;
+        active.highlight.setAttribute("visibility", "hidden");
+        active = null;
+        tip.style.display = "none";
+      }
+
+      function draw() {
+        var width = box.clientWidth;
+        if (width === lastWidth || !width) return;
+        lastWidth = width;
+        var k = rootScale(), w = width / k, H = zoomY + h + 26;
+        var hadFocus = svg && svg.contains(document.activeElement);
+        hide();
+        svg = el("svg", { width: width, height: H * k, viewBox: "0 0 " + w + " " + H, style: "--k:" + k,
+                          "aria-label": "One training iteration: SAD-GS takes " + (data.sadgs.total / 1000).toFixed(1) + " ms and InstantGS " + (data.instantgs.total / 1000).toFixed(2) + " ms, shown on the same scale and zoomed in." });
+        box.replaceChildren(svg, tip);
+        var marks = el("g", { "aria-hidden": "true" }), controls = el("g", {});
+        var points = [];
+        svg.append(marks, controls);
+        var shared = w / data.sadgs.total, zoom = w / data.instantgs.total;
+        var smallWidth = data.instantgs.total * shared;
+
+        function label(text, x, y, kind, anchor) {
+          marks.appendChild(el("text", { x, y, class: kind, "text-anchor": anchor || "start" }, text));
+        }
+
+        function stripes(id, x, y) {
+          var pattern = el("pattern", { id, patternUnits: "userSpaceOnUse", width: period, height: 1,
+                                        patternTransform: "translate(" + x + " " + (y + h) + ") rotate(45)" });
+          pattern.append(el("rect", { width: period, height: 1, fill: stages.pb.color }),
+                         el("rect", { x: period / 2, width: period / 2, height: 1, fill: stages.opt.color }));
+          return pattern;
+        }
+
+        function bar(run, scale, y, stripeId, row) {
+          var firstFused = run.segments.find(function ([key]) { return key === "fused"; });
+          if (firstFused) marks.appendChild(el("defs", {})).appendChild(stripes(stripeId, firstFused[1] * scale, y));
+          var plot = marks.appendChild(el("g", { "data-row": row }));
+          plot.appendChild(el("rect", { width: run.total * scale, y, height: h, fill: stages.idle.color }));
+          run.segments.forEach(function ([key, start, end]) {
+            plot.appendChild(el("rect", { x: start * scale, y, width: (end - start) * scale, height: h,
+                                           "data-stage": key, fill: key === "fused" ? "url(#" + stripeId + ")" : stages[key].color }));
+          });
+        }
+
+        function show(point) {
+          if (active === point) return;
+          hide();
+          active = point;
+          point.highlight.setAttribute("visibility", "visible");
+          tip.textContent = point.label;
+          tip.style.display = "block";
+          var left = Math.max(0, Math.min(width - tip.offsetWidth, point.x * k - tip.offsetWidth / 2));
+          tip.style.left = left + "px";
+          var minTop = heading.getBoundingClientRect().bottom - box.getBoundingClientRect().top + 2;
+          tip.style.top = Math.max(minTop, (point.y - 5) * k - tip.offsetHeight) + "px";
+        }
+
+        function target(x0, x1, y, text, wholeRow) {
+          var middle = (x0 + x1) / 2, index = points.length;
+          var highlight = el("rect", { x: x0, y, width: x1 - x0, height: h, class: "tl-highlight",
+                                       visibility: "hidden", "aria-hidden": "true" });
+          var left = Math.max(0, Math.min(w - 1, middle - Math.max(x1 - x0, 1) / 2));
+          var hit = el("rect", { x: left, y: y + (h - hitHeight) / 2,
+                                 width: wholeRow ? w : Math.max(x1 - x0, 1), height: hitHeight,
+                                 class: "tl-hit", tabindex: index === selected ? 0 : -1,
+                                 role: "img", "aria-label": text });
+          var point = { x: middle, x0, x1: wholeRow ? w : x1, y, label: text, highlight, hit };
+          points.push(point);
+          hit.addEventListener("focus", function () { selected = index; show(point); });
+          hit.addEventListener("blur", hide);
+          controls.append(hit, highlight);
+          return point;
+        }
+
+        function stageTargets(run, scale, y) {
+          var groups = [], group;
+          run.segments.forEach(function ([key, start, end]) {
+            var duration = Math.round((end - start) * 10);   // trace precision: tenths of a microsecond
+            if (key === "idle" && duration < 500) return;
+            if (!group || key !== group.key) {
+              group = { key, start, end, duration: 0 };
+              groups.push(group);
+            }
+            group.end = end;
+            group.duration += duration;
+          });
+          groups.forEach(function (group, i) {
+            var ms = group.duration / 10000;
+            var label = stages[group.key].name + " · " + (ms < 0.005 ? "<0.01" : ms.toFixed(2)) + " ms";
+            var point = target(group.start * scale, group.end * scale, y, label);
+            // Divide short gaps between different stages at their midpoint for pointer hit testing.
+            point.x0 = i ? (groups[i - 1].end + group.start) / 2 * scale : 0;
+            point.x1 = i + 1 < groups.length ? (group.end + groups[i + 1].start) / 2 * scale : run.total * scale;
+          });
+        }
+
+        label("SAD-GS", 0, 16, "tl-method");
+        label((data.sadgs.total / 1000).toFixed(1) + " ms", w, 16, "tl-note", "end");
+        label("InstantGS", 0, methodY, "tl-method");
+        // As in paper Fig. 2: each total at the end of the axis of its bar (InstantGS: the zoomed row).
+        label((data.instantgs.total / 1000).toFixed(2) + " ms", w, zoomY + h + 20, "tl-note", "end");
+        marks.insertBefore(el("polygon", { points: "0," + (sameY + h) + " " + smallWidth + "," + (sameY + h) +
+                                              " " + w + "," + zoomY + " 0," + zoomY, class: "tl-wedge" }), marks.firstChild);
+        bar(data.sadgs, shared, sadY, "", "sadgs");
+        bar(data.instantgs, shared, sameY, "tl-fused-shared", "shared");
+        bar(data.instantgs, zoom, zoomY, "tl-fused-zoom", "zoom");
+
+        stageTargets(data.sadgs, shared, sadY);
+        target(0, smallWidth, sameY, "InstantGS · " + (data.instantgs.total / 1000).toFixed(2) + " ms", true);
+        stageTargets(data.instantgs, zoom, zoomY);
+
+        // Resolve pointer hits against the run intervals independently of the focus rectangles.
+        function near(e) {
+          var bounds = svg.getBoundingClientRect(), x = (e.clientX - bounds.left) / k, y = (e.clientY - bounds.top) / k;
+          var point = points.find(function (p) {
+            return Math.abs(y - p.y - h / 2) <= hitHeight / 2 && x >= p.x0 && x < p.x1;
+          });
+          if (point) show(point); else hide();
+        }
+        svg.addEventListener("pointermove", near);
+        svg.addEventListener("pointerdown", function (e) { e.preventDefault(); near(e); });
+        svg.addEventListener("pointerleave", function (e) {
+          if (e.pointerType !== "mouse") return;
+          var focused = points[selected];
+          if (focused.hit.matches(":focus-visible")) show(focused); else hide();
+        });
+        bindPlotKeys(svg, points.map(function (p) { return p.hit; }));
+        if (hadFocus) points[selected].hit.focus({ preventScroll: true });
+      }
+
+      draw();
+      new ResizeObserver(draw).observe(box);
+      return function (target) { if (!svg || !svg.contains(target)) hide(); };
+    }
+    var dismissTimeline = iterationTimeline();
+    document.addEventListener("pointerdown", function (e) {
+      panels.forEach(function (p) { if (!p.svg.contains(e.target)) p.hide(); });
+      dismissTimeline(e.target);
+    });
+    var rt, lastW, built = false;
+    function draw() {
+      lastW = root.parentNode.clientWidth;
+      window.__scat = []; root.replaceChildren(); panels = [];
+      if (wide()) B.forEach(function (_, b) { var d = document.createElement("div"); d.className = "scp"; root.appendChild(d); panel(d, b, true); });
+      else { var d = document.createElement("div"); d.className = "scp"; root.appendChild(d); panel(d, cur, false); }
+    }
+    tabs(tabsEl, B, function (b) { if (b === cur) return; cur = b; if (built) draw(); });
+    function start() {
+      built = true; draw();
+      new ResizeObserver(function () {
+        clearTimeout(rt);
+        if (root.parentNode.clientWidth !== lastW) rt = setTimeout(draw, 120);
+      }).observe(root.parentNode);
+    }
+    if (document.fonts) document.fonts.ready.then(start); else start();
+  })();
+  heroClock(document.getElementById("scene-grid"), "grid", function (t, last) {
+    var w = t - 0.5;
+    return { w: w, p: w / last };
+  }, 0, function (p, last) { return 0.5 + p * last; });
+  if (window.RACE) heroClock(document.getElementById("race-grid"), "race", function (t, last, part) {
+    var frame = Math.min(RACE.wall.length - 1, Math.max(0, t * RACE.fps));
+    var f = Math.round(frame), w = RACE.wall[f], bar = w;
+    if (part === "bar") {
+      var lo = Math.floor(frame);
+      bar = RACE.wall[lo] + (frame - lo) * (RACE.wall[Math.ceil(frame)] - RACE.wall[lo]);
+    }
+    return { w: w, p: bar / last, x: RACE.speed[Math.min(f, RACE.race_end)] || 1 };   // bar = time to 3DGS finish; badge holds 1,000× at the end
+  }, 1);
+  (function () {                                                           // start the prefetch queue after the first screen
+    var c = navigator.connection, g = document.querySelector("#scene-grid video");
+    if (c && (c.saveData || /2g/.test(c.effectiveType || ""))) return;
+    PF.sort(function (a, b) { return a[0] - b[0]; });
+    function next() { var it = PF.shift(); if (it) Promise.resolve(it[1]()).then(next, next); }
+    bufferedAll(g).then(next);
+  })();
+  document.querySelector('.copy').addEventListener('click', function (e) {
+    var button = e.currentTarget, bib = button.nextElementSibling;
+    function select() {
+      var range = document.createRange(), selection = getSelection();
+      range.selectNodeContents(bib);
+      selection.removeAllRanges(); selection.addRange(range);
+    }
+    if (!navigator.clipboard) { select(); return; }
+    navigator.clipboard.writeText(bib.innerText).then(function () {
+      button.textContent = 'Copied'; setTimeout(function () { button.textContent = 'Copy'; }, 1500);
+    }, select);
+  });
+</script>
+</body>
+</html>
