@@ -1582,7 +1582,7 @@ window.TIMELINE = {
     // Mip-NeRF360: DashGaussian (162 s) sits just left of Faster-GS (168 s) at identical SSIM.
     // Keep their labels in time order. Offsets are in pixels relative to the indicated side.
     var P = [
-      { "3DGS": ["S"], "Faster-GS": ["E", -1, -8], "DashGaussian": ["W", 0, -1], "Taming-3DGS": ["W"], "ShorterSplatting": ["W", 0, 2], "FastGS": ["E"], "SAD-GS": ["W"], "LiteGS": ["W", 0, 3] },
+      { "3DGS": ["S"], "Faster-GS": ["N", 9, -3], "DashGaussian": ["W", 0, -1], "Taming-3DGS": ["W"], "ShorterSplatting": ["W", 0, 2], "FastGS": ["E"], "SAD-GS": ["W"], "LiteGS": ["W", 0, 3] },
       { "3DGS": ["N"], "Faster-GS": ["W"], "DashGaussian": ["W"], "Taming-3DGS": ["W"], "ShorterSplatting": ["W"], "FastGS": ["E"], "SAD-GS": ["W"], "LiteGS": ["W"] },
       { "3DGS": ["S"], "Faster-GS": ["SW", 4], "DashGaussian": ["NE", -4], "Taming-3DGS": ["S"], "ShorterSplatting": ["W"], "FastGS": ["W"], "SAD-GS": ["N"], "LiteGS": ["SW", 4] }];
     var root = document.getElementById("scatter"), tabsEl = document.getElementById("sc-tabs"), cur = 0, panels = [], NS = "http://www.w3.org/2000/svg";
