@@ -271,6 +271,10 @@
     #qc-tabs button { padding: .3rem .55rem; }
     .media-status, #ol-retry { font-size: .875rem; }
     .media-status:not(:empty) { margin-top: .4rem; }
+    /* These take no space, so the content below does not jump; the loading text of the video stands in for its caption */
+    #qc-status, #ol-status.busy { position: relative; top: .4rem; height: 0; margin-top: 0; }
+    #ol-status.busy { top: .6rem; }
+    #ol-status.busy:not(:empty) ~ .cap { visibility: hidden; }
     #ol-retry:not([hidden]) { margin-top: .25rem; }
     .qc-stage { position: relative; overflow: hidden; background: var(--tint); touch-action: pan-y; user-select: none; -webkit-user-select: none;
                 cursor: ew-resize; aspect-ratio: 3 / 2; }
@@ -1301,6 +1305,13 @@ window.TIMELINE = {
     var seek = root.querySelector(".ol-seek"), tm = root.querySelector(".ol-time"), fsb = root.querySelector(".ol-fs");
     var sel = document.getElementById("ol-tabs"), status = document.getElementById("ol-status");
     var retry = document.getElementById("ol-retry"), big = root.querySelector(".ol-big");
+    var slow = 0;
+    function say(text, loading) {                                            // loading text only when it is really slow
+      clearTimeout(slow);
+      status.classList.toggle("busy", !!loading);
+      status.textContent = loading ? "" : text;
+      if (loading) slow = setTimeout(function () { status.textContent = text; }, 400);
+    }
     var s = 0.5, started = false, dragging = false, pend = null;
     var current = null, displayed = null, posterTask;
     var updateTags = fitTags(stage, stage.querySelector(".t-a"), stage.querySelector(".t-b"), function () { return s; });
@@ -1331,7 +1342,7 @@ window.TIMELINE = {
     function commit() {
       displayed = current;
       stage.removeAttribute("aria-busy");
-      status.textContent = "";
+      say("");
       ui();
     }
     function drawVideo() {
@@ -1379,8 +1390,8 @@ window.TIMELINE = {
         draw(current.still);
       }
       stage.removeAttribute("aria-busy");
-      status.textContent = label + " " + media + " could not load." +
-        (displayed ? " Showing " + CLIPS[displayed.index][0] + "." : "");
+      say(label + " " + media + " could not load." +
+        (displayed ? " Showing " + CLIPS[displayed.index][0] + "." : ""));
       if (media === "preview" && state !== current) {
         retry.textContent = "Play " + label;
         retry.hidden = false;
@@ -1394,7 +1405,7 @@ window.TIMELINE = {
       selectTab(sel, i);
       retry.hidden = true;
       stage.setAttribute("aria-busy", "true");
-      status.textContent = "Loading " + CLIPS[i][0] + "…";
+      say("Loading " + CLIPS[i][0] + "…", true);
       cx.clearRect(0, 0, cx.canvas.width, cx.canvas.height);
       cx2.clearRect(0, 0, cx2.canvas.width, cx2.canvas.height);
       s = 0.5;
@@ -1417,7 +1428,7 @@ window.TIMELINE = {
       if (v.getAttribute("src") === src) return;
       if (current !== displayed) {
         stage.setAttribute("aria-busy", "true");
-        status.textContent = "Loading " + CLIPS[current.index][0] + "…";
+        say("Loading " + CLIPS[current.index][0] + "…", true);
       }
       v.src = src; v.load();
     }
@@ -1498,10 +1509,12 @@ window.TIMELINE = {
       var n = ++req, base = "static/quality/" + q.scene, ia = new Image(), ib = new Image();
       var showing = displayed ? " Showing " + displayed.scene + "." : "";
       st.setAttribute("aria-busy", "true");
-      status.textContent = "Loading " + q.scene + "…" + showing;
+      status.textContent = "";
+      var slow = setTimeout(function () { if (n === req) status.textContent = "Loading " + q.scene + "…" + showing; }, 400);
       ia.className = "qc-a"; ib.className = "qc-b"; ia.decoding = ib.decoding = "async";
       ia.src = base + "_3dgs.webp"; ib.src = base + "_ours.webp";
       Promise.all([ia.decode(), ib.decode()]).then(function () {
+        clearTimeout(slow);
         if (n !== req) return;
         st.dataset.dataset = q.ds;
         if (a) { a.remove(); b.remove(); }
@@ -1514,6 +1527,7 @@ window.TIMELINE = {
         st.removeAttribute("aria-busy");
         status.textContent = "";
       }, function () {
+        clearTimeout(slow);
         if (n !== req) return;
         if (displayed) {
           selectTab(datasets, displayed.dataset);
