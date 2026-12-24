@@ -1,0 +1,752 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="only light">
+  <title>Painter’s GS: Progressive Residual Learning for Gaussian Splatting</title>
+  <meta name="description" content="A multi-layer framework that improves Gaussian splatting methods by rendering each layer separately, letting each new layer focus on the residual errors of the preceding layers.">
+  <meta name="citation_title" content="Painter’s GS: Progressive Residual Learning for Gaussian Splatting">
+  <meta name="citation_author" content="Kim, Jongyoon">
+  <meta name="citation_author" content="Kim, Hyunbae">
+  <meta name="citation_author" content="Won, Jungdam">
+  <meta name="citation_publication_date" content="2026">
+  <meta name="citation_arxiv_id" content="2612.37777">
+  <meta name="theme-color" content="#FFFFFF">
+  <meta property="og:type" content="article">
+  <meta property="og:site_name" content="Jongyoon Kim">
+  <meta property="og:title" content="Painter’s GS: Progressive Residual Learning for Gaussian Splatting">
+  <meta property="og:description" content="A multi-layer framework that improves Gaussian splatting methods by rendering each layer separately, letting each new layer focus on the residual errors of the preceding layers.">
+  <meta property="og:url" content="https://jonggul2.github.io/painters-gs/">
+  <meta property="og:image" content="https://jonggul2.github.io/painters-gs/assets/preview.jpg">
+  <meta property="og:image:width" content="1280">
+  <meta property="og:image:height" content="720">
+  <meta property="og:image:alt" content="Layer 0 plus Layer 1 plus Layer 2 of Painter’s GS on bonsai.">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="canonical" href="https://jonggul2.github.io/painters-gs/">
+  <link rel="preload" href="../assets/fonts/inter-400.woff2" as="font" type="font/woff2" crossorigin>
+  <!-- Bulma 0.9.4 (MIT, bulma.io): only the rules this page matches, inlined (was a 200 KB render-blocking file). -->
+  <style>.button{-moz-appearance:none;-webkit-appearance:none;align-items:center;border:1px solid transparent;border-radius:4px;box-shadow:none;display:inline-flex;font-size:1rem;height:2.5em;justify-content:flex-start;line-height:1.5;padding-bottom:calc(.5em - 1px);padding-left:calc(.75em - 1px);padding-right:calc(.75em - 1px);padding-top:calc(.5em - 1px);position:relative;vertical-align:top}.button:active,.button:focus{outline:0}.button{-webkit-touch-callout:none;-webkit-user-select:none;-moz-user-select:none;-ms-user-select:none;user-select:none}.content:not(:last-child),.title:not(:last-child){margin-bottom:1.5rem}body,h1,h2,h3,html,p,pre{margin:0;padding:0}h1,h2,h3{font-size:100%;font-weight:400}button,input{margin:0}html{box-sizing:border-box}*,::after,::before{box-sizing:inherit}img,video{height:auto;max-width:100%}html{background-color:#fff;font-size:16px;-moz-osx-font-smoothing:grayscale;-webkit-font-smoothing:antialiased;min-width:300px;overflow-x:hidden;overflow-y:scroll;text-rendering:optimizeLegibility;-webkit-text-size-adjust:100%;-moz-text-size-adjust:100%;text-size-adjust:100%}section{display:block}body,button,input{font-family:BlinkMacSystemFont,-apple-system,"Segoe UI",Roboto,Oxygen,Ubuntu,Cantarell,"Fira Sans","Droid Sans","Helvetica Neue",Helvetica,Arial,sans-serif}code,pre{-moz-osx-font-smoothing:auto;-webkit-font-smoothing:auto;font-family:monospace}body{color:#4a4a4a;font-size:1em;font-weight:400;line-height:1.5}a{color:#485fc7;cursor:pointer;text-decoration:none}a:hover{color:#363636}code{background-color:#f5f5f5;color:#da1039;font-size:.875em;font-weight:400;padding:.25em .5em .25em}img{height:auto;max-width:100%}span{font-style:inherit;font-weight:inherit}pre{-webkit-overflow-scrolling:touch;background-color:#f5f5f5;color:#4a4a4a;font-size:.875em;overflow-x:auto;padding:1.25rem 1.5rem;white-space:pre;word-wrap:normal}pre code{background-color:transparent;color:currentColor;font-size:1em;padding:0}.button{background-color:#fff;border-color:#dbdbdb;border-width:1px;color:#363636;cursor:pointer;justify-content:center;padding-bottom:calc(.5em - 1px);padding-left:1em;padding-right:1em;padding-top:calc(.5em - 1px);text-align:center;white-space:nowrap}.button .icon{height:1.5em;width:1.5em}.button .icon:first-child:not(:last-child){margin-left:calc(-.5em - 1px);margin-right:.25em}.button .icon:last-child:not(:first-child){margin-left:.25em;margin-right:calc(-.5em - 1px)}.button .icon:first-child:last-child{margin-left:calc(-.5em - 1px);margin-right:calc(-.5em - 1px)}.button:hover{border-color:#b5b5b5;color:#363636}.button:focus{border-color:#485fc7;color:#363636}.button:focus:not(:active){box-shadow:0 0 0 .125em rgba(72,95,199,.25)}.button:active{border-color:#4a4a4a;color:#363636}.button.is-dark{background-color:#363636;border-color:transparent;color:#fff}.button.is-dark:hover{background-color:#2f2f2f;border-color:transparent;color:#fff}.button.is-dark:focus{border-color:transparent;color:#fff}.button.is-dark:focus:not(:active){box-shadow:0 0 0 .125em rgba(54,54,54,.25)}.button.is-dark:active{background-color:#292929;border-color:transparent;color:#fff}.button.is-small{font-size:.75rem}.button.is-small:not(.is-rounded){border-radius:2px}.button.is-normal{font-size:1rem}.container{flex-grow:1;margin:0 auto;position:relative;width:auto}@media screen and (min-width:1024px){.container{max-width:960px}}@media screen and (min-width:1216px){.container:not(.is-max-desktop){max-width:1152px}}@media screen and (min-width:1408px){.container:not(.is-max-desktop):not(.is-max-widescreen){max-width:1344px}}.content p:not(:last-child){margin-bottom:1em}.icon{align-items:center;display:inline-flex;justify-content:center;height:1.5rem;width:1.5rem}.title{word-break:break-word}.title{color:#363636;font-size:2rem;font-weight:600;line-height:1.125}.title.is-1{font-size:3rem}.title.is-3{font-size:2rem}.column{display:block;flex-basis:0;flex-grow:1;flex-shrink:1;padding:.75rem}.columns{margin-left:-.75rem;margin-right:-.75rem;margin-top:-.75rem}.columns:last-child{margin-bottom:-.75rem}.columns:not(:last-child){margin-bottom:calc(1.5rem - .75rem)}.columns.is-centered{justify-content:center}@media screen and (min-width:769px),print{.columns:not(.is-desktop){display:flex}}.pt-0{padding-top:0!important}.is-size-5{font-size:1.25rem!important}.has-text-centered{text-align:center!important}.hero{align-items:stretch;display:flex;flex-direction:column;justify-content:space-between}.hero-body{flex-grow:1;flex-shrink:0;padding:3rem 1.5rem}@media screen and (min-width:769px),print{.hero-body{padding:3rem 3rem}}.section{padding:3rem 1.5rem}@media screen and (min-width:1024px){.section{padding:3rem 3rem}}</style>
+  <style>
+    /* Same Inter files and palette as the personal page (white, #111 text, one link blue). */
+    @font-face { font-family: "Inter"; font-weight: 400; font-display: swap; src: url("../assets/fonts/inter-400.woff2") format("woff2"); }
+    @font-face { font-family: "Inter"; font-weight: 500; font-display: swap; src: url("../assets/fonts/inter-500.woff2") format("woff2"); }
+    @font-face { font-family: "Inter"; font-weight: 600; font-display: swap; src: url("../assets/fonts/inter-600.woff2") format("woff2"); }
+    @font-face { font-family: "Inter"; font-weight: 700; font-display: swap; src: url("../assets/fonts/inter-700.woff2") format("woff2"); }
+    :root { --accent: #0969DA; --ring: 3px; --text: #111111; --muted: #4D4D4D; --rule: #E0E0E0; --tint: #F3F3F3; --r: 3px; --r-sm: 2px;
+      /* Heading scale: phone values up to 599 px, desktop values from 1000 px, linear across the tablet range (no jump at the layout switch).
+         title 28-48 > headline = section title 23-28 > lead 20-23 > sub-heading 18-19.2; authors 18-20, affiliation 15.2-16.8. */
+      --fs-title: clamp(1.75rem, 4.8vw, 3rem); --fs-h2: clamp(1.4375rem, .96875rem + 1.25vw, 1.75rem);
+      --fs-lead: clamp(1.25rem, .96875rem + .75vw, 1.4375rem); --fs-h3: clamp(1.125rem, 1.0125rem + .3vw, 1.2rem);
+      --fs-author: clamp(1.125rem, .9375rem + .5vw, 1.25rem); --fs-affil: clamp(.95rem, .8rem + .4vw, 1.05rem); }
+    body, .title, .button, .pub-title, .pub-authors, .content {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif !important; }
+    body, .content, .title, .pub-title { color: var(--text) !important; }
+    a { color: var(--accent); }
+    .pub-title { letter-spacing: -0.02em; font-weight: 700; font-size: var(--fs-title) !important; text-wrap: balance; }
+    .pub-authors { font-size: var(--fs-author) !important; }
+    .pub-authors a { color: var(--accent) !important; }
+    .author { display: inline-block; }
+    .link-btn a { margin: .3125rem 0; }
+    .affil { color: var(--muted); font-size: var(--fs-affil) !important; margin-top: .15rem; }   /* one step below the author names; dark grey, not light */
+    .button.is-dark { background-color: var(--text); }
+    .button, pre, .copy { border-radius: var(--r) !important; }   /* square buttons and code block, slightly softened corners */
+    .button.is-dark[aria-disabled="true"] { opacity: .45; cursor: default; pointer-events: none; }
+    /* links and focus as on the home page */
+    a:hover { color: var(--accent); text-decoration: underline; text-underline-offset: 3px; }
+    .button:hover { text-decoration: none; }
+    :focus-visible { outline: var(--ring) solid var(--accent); outline-offset: 2px; }
+    .button:focus, .button:focus:not(:active) { border-color: var(--rule); box-shadow: none; }
+
+    /* Layout system. Two layouts only: phone (<= 599 px) and desktop (>= 600 px); inside each, everything is fluid.
+       Two widths, as in the Nerfies-family pages: figures use the wide column (60rem = 960 px), reading text the
+       text column (46rem = 736 px, about 90 characters a line); both shrink with the screen (1.5rem side gutters).
+       Media overlays scale with their figure (see .sc-tag). Vertical rhythm: sections 4rem apart; title -> body
+       1.25rem; body -> figure 1.25rem; figure -> caption .6rem; sub-blocks 2.75rem. */
+    /* Page scale: root 16 px up to a 1440 px viewport, then linear to 20 px at 2560 px, capped. Text and columns are in
+       rem, so they grow together and a line keeps its number of characters. % keeps the browser's font-size setting. */
+    html { font-size: clamp(100%, calc(67.857% + .35714vw), 125%); }
+    :root { --text-w: 46rem; --fig-w: 60rem;
+      /* one label size for every media overlay and clock label: 16 px at the full 960 px figure,
+         scaled with the figure column below that (same in every section, unlike cqw), with an 11 px minimum */
+      --fs-label: clamp(.6875rem, calc(min(60rem, 100vw - 3rem) * .016667), 1rem); }
+    .section { padding: 2rem 1.5rem; }
+    .section + .section { padding-top: 2rem; }
+    .container.is-max-desktop { max-width: var(--fig-w); }
+    .fig { max-width: var(--fig-w); margin-left: auto; margin-right: auto; }
+    .prose, .col, .cap, h3.sub, pre.bib, .section-title { max-width: var(--text-w); margin-left: auto; margin-right: auto; }
+    .prose p { font-size: 1rem; line-height: 1.6; text-align: justify; text-wrap: pretty; margin: 0; }
+    .fig { margin-top: 1.25rem; }
+    .section-title + .fig, h3.sub + .fig { margin-top: 0; }
+    .prose.content { margin-bottom: 0; }  /* Bulma adds 1.5rem under a non-last .content */
+    .fig + .fig { margin-top: 2.75rem; }
+    .hero .hero-body { padding-bottom: 2.9375rem; }
+    .section-title { font-size: var(--fs-h2) !important; line-height: 1.2; text-align: center; text-wrap: balance; margin-bottom: 1.25rem !important; letter-spacing: -0.015em; }
+    h3.sub { font-size: var(--fs-h3); line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; text-align: center; margin: 2.75rem auto 1.25rem; color: var(--text); }
+    .section-title + h3.sub { margin-top: 0; }
+    figcaption, .cap { color: var(--muted); font-size: .9rem; line-height: 1.5; margin-top: .6rem; text-align: center; text-wrap: balance; }
+    .fig + .prose, .cap + .prose { margin-top: 1.75rem; }
+    .cap b { color: var(--text); font-weight: 600; }
+    .nowrap { white-space: nowrap; }
+
+    /* Fig. 1 and Fig. 2: inline SVG in the page font. Desktop = the paper layout; < 760 px = phone layouts. */
+    .svgfig svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .svgfig text { font-family: inherit; }
+    .f1 { color: var(--text); }
+    .f1 .op { fill: #fff; stroke: currentColor; }
+    .f1 .lab { fill: currentColor; font-weight: 500; }
+    .f1 .frame { fill: none; stroke: currentColor; }
+    .svgfig .f1-m, .svgfig .f2-m { display: none; }
+    .prose sup, .prose sub { line-height: 0; }
+    .svgfig svg.f2 { overflow: hidden; }
+    .f2 use { font-size: 2.646px; font-family: "Inter", sans-serif; }
+    .f2-m .f2-o use { font-size: 3.3px; }
+    .f2-m svg + svg { margin-top: 1.5rem; }
+    @media (max-width: 759px) { .svgfig .f1-d, .svgfig .f2-d { display: none; } .svgfig .f1-m, .svgfig .f2-m { display: block; } }
+
+    /* segmented tabs (scene / dataset pickers) */
+    .tabs-seg { display: flex; flex-wrap: wrap; justify-content: center; gap: .25rem; margin: .9rem auto 0; }
+    .tabs-seg button { font: inherit; font-size: 1rem; color: var(--muted); background: none; border: 0; border-radius: var(--r);
+                       padding: .35rem .7rem; cursor: pointer; }
+    .tabs-seg button:hover { color: var(--text); }
+    .tabs-seg button[aria-selected="true"] { background: var(--tint); color: var(--text); font-weight: 600; }
+    .tabs-top { margin: 0 auto .75rem; }
+    /* media labels */
+    .qc-stage { container-type: inline-size; }
+    .sc-tag { --o: clamp(4px, .625cqw, .375rem); position: absolute; font-size: var(--fs-label); line-height: 1; padding: .3125em .5em; border-radius: var(--r-sm);
+              background: rgba(17,17,17,.62); color: #fff; font-variant-numeric: tabular-nums; pointer-events: none; white-space: nowrap; }
+
+    /* baseline | Layer 1 | ours: Layer 1 clipped between the two dividers, ours from the second one rightwards */
+    .qc-stage { position: relative; overflow: hidden; background: var(--tint); touch-action: pan-y; user-select: none; -webkit-user-select: none;
+                cursor: ew-resize; aspect-ratio: 16 / 10; border-radius: var(--r); }
+    .qc-stage img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; pointer-events: none; -webkit-user-drag: none; }
+    .qc-l, .qc-b { will-change: clip-path; }
+    .qc-stage .sc-tag { bottom: var(--o); }
+    .qc-ta { left: var(--o); } .qc-tl { left: 50%; transform: translateX(-50%); box-shadow: 0 0 0 1px rgba(255,255,255,.45); } .qc-tb { right: var(--o); background: var(--accent); font-weight: 600; }
+    .qc-handle { position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: #fff; box-shadow: 0 0 0 1px rgba(0,0,0,.18); pointer-events: none; }
+    .qc-knob { position: absolute; top: 50%; left: 50%; width: 1.875rem; height: 1.875rem; margin: -.9375rem 0 0 -.9375rem; border-radius: 50%; background: #fff;
+               box-shadow: 0 1px 4px rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; font-size: 1rem; line-height: 1; color: var(--text); letter-spacing: -.05em; }
+    .qc-handle:focus-visible { outline: none; } .qc-handle:focus-visible .qc-knob { outline: var(--ring) solid var(--accent); outline-offset: 2px; }
+    /* comparison carousel: arrows beside the image, dots below; without side margins the arrows flank the dots */
+    .pager { position: relative; display: grid; grid-template: "s s s" auto "p d n" auto / 1fr auto 1fr; align-items: center; row-gap: .5rem; }
+    .qc-v { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+    .qc-stage video { position: absolute; width: 2px; height: 2px; opacity: 0; pointer-events: none; }
+    .pager .qc-pp { position: absolute; top: .5rem; right: .5rem; width: 2.25rem; height: 2.25rem; border-radius: 50%; background: rgba(17,17,17,.62); color: #fff; z-index: 1; }
+    .pager .qc-pp[hidden] { display: none; }
+    .qc-pp svg { width: 1.125rem; height: 1.125rem; fill: currentColor; }
+    .pager .qc-stage { grid-area: s; } .pg-d { grid-area: d; display: flex; }
+    .pg-p { grid-area: p; justify-self: end; } .pg-n { grid-area: n; justify-self: start; }
+    .pager button { background: none; border: 0; padding: 0; color: var(--text); cursor: pointer; display: flex; align-items: center; justify-content: center; }
+    .pg-a { width: 2.75rem; height: 2.75rem; border-radius: 50%; }
+    .pg-a:hover { background: var(--tint); }
+    .pg-a svg { width: 1.75rem; height: 1.75rem; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+    .pg-d button { width: 1.75rem; height: 1.75rem; }
+    .pg-d button::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: #c4c4c4; }
+    .pg-d button:hover::before { background: var(--muted); } .pg-d button[aria-current]::before { background: var(--text); }
+    @media (min-width: 1100px) { .pg-a { grid-area: s; } .pg-p { justify-self: start; margin-left: -3.5rem; } .pg-n { justify-self: end; margin-right: -3.5rem; } }
+    .media-status { font-size: .875rem; color: var(--muted); text-align: center; }
+    .media-status:not(:empty) { margin-top: .4rem; }
+
+    /* PSNR gains: baseline -> + Painter's GS */
+    .legend-row { display: flex; max-width: var(--text-w); margin-inline: auto; justify-content: center; gap: .5rem; font-size: .875rem; color: var(--text); margin-bottom: .875rem; }
+    .legend-row span { display: inline-flex; align-items: center; gap: .4rem; }
+    .legend-row svg { width: 3.5rem; height: .75rem; display: block; }
+    .legend-row { align-items: center; }
+    .db-plot { position: relative; }
+    .db-plot svg { display: block; width: 100%; overflow: visible; font-variant-numeric: tabular-nums; }
+    .db-plot .grid { stroke: var(--rule); stroke-width: 1; }
+    .db-plot .hr { stroke: #9a9a9a; stroke-width: 1; }
+    .db-plot .ax { font-size: 13px; fill: var(--text); }
+    .db-plot .tk { font-size: 12.5px; fill: var(--muted); }
+    .db-plot .pn { font-size: 14px; font-weight: 600; fill: var(--text); }
+    .db-plot .rl { font-size: 13px; fill: var(--text); }
+    .db-plot .dl { font-size: 13px; font-weight: 600; fill: var(--accent); }
+    .link { fill: none; stroke: var(--accent); stroke-width: 2; }
+    .b { fill: #57606A; }
+    .o { fill: var(--accent); }
+    path.o { stroke: var(--accent); stroke-width: 1.5; stroke-linejoin: round; }   /* the stroke rounds the corners */
+    .db-plot .hit { fill: transparent; }
+    .db-plot .row.on .hit { fill: var(--tint); }
+    .db-tip { position: absolute; display: none; pointer-events: none; white-space: nowrap; font-size: .8125rem; line-height: 1.3;
+              padding: .3rem .45rem; border-radius: var(--r-sm); background: var(--text); color: #fff; font-variant-numeric: tabular-nums; z-index: 3; }
+
+    /* The teaser figure sits directly under the hero. */
+    .section.pt-0 { padding-top: 0; }
+    .section.pt-0 .fig { margin-top: 0; }
+    /* Method points: a bullet list in the reading column */
+    ul.pts { padding-left: 1.4em; list-style: disc; }
+    ul.pts li { font-size: 1rem; line-height: 1.6; text-wrap: pretty; }
+    ul.pts li + li { margin-top: .6rem; }
+    ul.pts b { font-weight: 600; }
+
+    /* Layer orbit: one looping clip (all tiles in one file) with the operators and labels drawn by the page */
+    .section-title + .svgfig { margin-top: 1.75rem; }
+    .svgfig + .orb { margin-top: 2.5rem; }
+    .orb + ul.pts { margin-top: 2.25rem; }
+    .orb-stage { position: relative; aspect-ratio: 1920 / 580; margin-bottom: 2.2rem; cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    .orb-stage:focus-visible { outline-offset: 4px; }
+    .orb-stage img, .orb-stage video, .orb-stage > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+    .orb-stage video { opacity: 0; } .orb-stage.on video { opacity: 1; }
+    .orb-stage > svg { pointer-events: none; fill: #fff; stroke: var(--text); }
+    .orb-m { display: none !important; }
+    .orb-lab { position: absolute; top: 100%; left: var(--x); transform: translateX(-50%); padding-top: .4rem; font-size: .9rem; line-height: 1.3; font-weight: 500; white-space: nowrap; }
+    .orb-lab.ours { font-weight: 700; }
+    .orb-btn { position: absolute; left: .5rem; bottom: .5rem; width: 2rem; height: 2rem; border-radius: 50%; background: rgba(17,17,17,.62); color: #fff;
+               display: none; align-items: center; justify-content: center; pointer-events: none; }
+    .orb-btn svg { width: 1rem; height: 1rem; } .orb-stage.held .orb-btn { display: flex; }
+    @media (max-width: 759px) {
+      .orb-stage { aspect-ratio: 720 / 874; } .orb-d { display: none !important; } .orb-m { display: block !important; }
+      .orb-lab { left: var(--mx); padding-top: .3rem; font-size: .875rem; } .orb-lab:not(.ours) { top: 37.757%; }   /* 330 / 874: under the two layers */
+    }
+
+    pre.bib { position: relative; white-space: pre-wrap; background: var(--tint); color: var(--text); }
+    pre.bib, pre.bib code { font-family: inherit !important; font-size: .9rem; line-height: 1.6; }
+    pre.bib .bl { display: block; } pre.bib .f { padding-left: 2em; text-indent: -2em; }   /* one block per line (copy uses innerText); wrapped field lines hang under the field */   /* BibTeX in the page font (Inter), caption size */
+    .site-foot { text-align: center; text-wrap: balance; font-size: .8rem; color: var(--muted); padding: .5rem 1.5rem 2.5rem; }
+    .site-foot a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+    .copy.button { position: absolute; top: .6rem; right: .6rem; border-color: var(--rule); color: var(--muted); font-size: .8rem; }
+    @media (max-width: 599px) {   /* phone layout; tablets (600-999) get the desktop layout */
+      .prose p { -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 7 3 3; }   /* justified text in a narrow column: fewer wide gaps */
+      pre.bib { padding: .6rem 1rem .9rem; } pre.bib, pre.bib code { font-size: .8rem; }   /* wraps instead of scrolling; no reserved band above the text */
+      pre.bib .b0 { line-height: 2rem; padding-right: 4.5rem; margin-bottom: .1rem; }   /* first line sits beside the 2rem Copy button */
+      .tabs-seg button { font-size: .875rem; padding: .3rem .5rem; min-height: 36px; }
+      .sc-tag { --o: 6px; } :root { --fs-label: .875rem; }   /* 14 px on phones */
+      .qc-stage .sc-tag { font-size: .75rem; }   /* three tags side by side */
+      #db-tabs { flex-wrap: nowrap; }
+      #db-tabs button { white-space: nowrap; font-size: clamp(.72rem, calc(.3625rem + 2vw), .875rem);
+                        padding: .3rem clamp(.25rem, calc(1.15vw - .03rem), .4rem); }
+    }
+    @media (width < 340px) { .qc-stage .sc-tag { font-size: .6875rem; padding-inline: .25em; --o: 3px; } }
+    @media (max-width: 340px) { :root { --fs-title: 1.5rem; } }
+    @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+  </style>
+</head>
+<body>
+<main>
+
+<section class="hero">
+  <div class="hero-body">
+    <div class="container is-max-desktop">
+      <div class="columns is-centered">
+        <div class="column has-text-centered">
+          <h1 class="title is-1 pub-title">Painter’s GS: Progressive Residual Learning for Gaussian Splatting</h1>
+          <div class="is-size-5 pub-authors">
+            <span class="author"><a href="../">Jongyoon Kim</a>,</span>
+            <span class="author">Hyunbae Kim,</span>
+            <span class="author"><a href="https://sites.google.com/view/jungdam">Jungdam Won</a></span>
+          </div>
+          <div class="is-size-5 pub-authors affil"><span class="author">Seoul National University</span></div>
+          <div class="column has-text-centered">
+            <div class="pub-links">
+              <span class="link-btn"><a href="https://arxiv.org/abs/2612.37777" class="button is-normal is-dark">
+                <span class="icon"><svg class="ico" viewBox="0 -444 448 512" width="0.875em" height="1em" fill="currentColor" aria-hidden="true"><path d="M62.2578125 -439.994140625C53.19140625 -440.203125 44.9072265625 -434.880859375 41.330078125 -426.546875C37.92578125 -418.376953125 40.3701171875 -412.6484375 47.8359375 -401.955078125C58.7705078125 -385.8671875 170.013671875 -252.2841796875 170.013671875 -252.2841796875L145.39453125 -229.2451171875C124.654296875 -208.509765625 123.7626953125 -180.6796875 143.0546875 -161.3935546875L171.7177734375 -134.0927734375L91.7412109375 -35.8583984375C85.5322265625 -29.244140625 81.689453125 -17.63671875 85.1572265625 -9.3056640625C88.6884765625 -0.724609375 97.087890625 4.84375 106.3662109375 4.7529296875C112.30859375 4.6044921875 117.88671875 1.8486328125 121.615234375 -2.7822265625L216.7373046875 -91.2197265625L363.330078125 48.3896484375C368.28125 53.1689453125 374.8671875 55.890625 381.7490234375 56.0C384.2353515625 55.994140625 386.7060546875 55.6201171875 389.083984375 54.8916015625C398.0419921875 52.0927734375 404.9697265625 44.9443359375 407.484375 35.9013671875C409.4990234375 27.4169921875 407.0556640625 18.4892578125 401.0029296875 12.212890625L272.2197265625 -142.8056640625L295.28125 -164.2490234375C312.48046875 -179.7529296875 312.5712890625 -206.7041015625 295.478515625 -222.3251953125L270.2216796875 -246.5537109375L357.41796875 -349.541015625L357.533203125 -349.673828125L357.6357421875 -349.8134765625C365.4287109375 -359.9365234375 369.1552734375 -367.7333984375 365.1376953125 -377.619140625C360.2802734375 -386.87109375 351.6572265625 -393.568359375 341.4912109375 -395.9892578125C340.4423828125 -396.1298828125 339.3837890625 -396.19921875 338.32421875 -396.201171875L338.318359375 -396.1826171875C331.4541015625 -395.763671875 324.97265625 -392.8798828125 320.06640625 -388.060546875L319.86328125 -387.89453125L319.6728515625 -387.7216796875L218.6015625 -296.0751953125L79.2626953125 -429.7470703125C79.2626953125 -429.7470703125 70.9951171875 -439.787109375 62.2578125 -439.9951171875ZM338.3193359375 -388.7802734375C339.060546875 -388.77734375 339.802734375 -388.7294921875 340.5380859375 -388.6318359375C348.044921875 -386.56640625 354.419921875 -381.5947265625 358.2568359375 -374.8212890625C360.50390625 -369.2998046875 359.8115234375 -364.8134765625 351.751953125 -354.3388671875L264.8603515625 -251.69921875L223.9794921875 -290.9189453125L324.66015625 -382.2236328125C328.28515625 -385.966796875 333.1298828125 -388.28515625 338.3193359375 -388.7587890625ZM175.076171875 -246.873046875 395.19140625 16.87109375C399.51171875 22.2802734375 402.2119140625 27.689453125 400.3720703125 33.78515625C398.572265625 40.4541015625 393.498046875 45.748046875 386.9091796875 47.8232421875C385.2333984375 48.3408203125 383.4912109375 48.6044921875 381.73828125 48.607421875C376.765625 48.4892578125 372.0205078125 46.5048828125 368.4453125 43.0458984375L148.2939453125 -166.6455078125C130.9775390625 -183.9619140625 133.5966796875 -206.9755859375 150.453125 -223.83203125Z"/></svg></span><span>arXiv</span></a></span>
+              <span class="link-btn"><a role="link" aria-disabled="true" class="button is-normal is-dark">
+                <span class="icon"><svg class="ico" viewBox="0 -449 496 512" width="0.96875em" height="1em" fill="currentColor" aria-hidden="true"><path d="M166 -51Q165 -47 161 -47Q155 -47 155 -51Q156 -54 160 -54Q165 -54 166 -51ZM135 -55Q134 -52 139 -50Q144 -49 145 -52Q146 -56 141 -57Q136 -58 135 -55ZM179 -57Q174 -56 174 -52Q175 -49 180 -49Q185 -51 185 -54Q184 -57 179 -57ZM245 -440Q138 -438 70 -370Q2 -302 0 -196Q1 -111 47 -47Q93 17 170 43Q188 44 187 31Q187 27 187 16Q187 -7 187 -30Q185 -30 168 -28Q150 -27 130 -32Q110 -38 102 -60Q102 -62 94 -76Q86 -89 74 -97Q72 -98 66 -105Q59 -111 76 -112Q77 -113 90 -108Q103 -104 114 -86Q132 -59 153 -59Q175 -59 187 -65Q191 -89 203 -99Q159 -101 126 -121Q93 -140 91 -210Q91 -230 97 -243Q102 -256 114 -268Q112 -274 110 -292Q108 -310 117 -336Q135 -339 159 -325Q184 -312 186 -309Q186 -309 186 -309Q216 -318 249 -318Q281 -318 312 -309Q312 -310 325 -318Q337 -326 353 -332Q369 -339 381 -336Q390 -310 388 -292Q386 -274 383 -268Q395 -256 402 -243Q409 -230 409 -210Q408 -162 392 -139Q375 -117 349 -109Q323 -101 294 -99Q310 -88 311 -53Q311 -16 311 13Q311 26 311 31Q310 44 328 43Q404 17 450 -47Q495 -111 496 -196Q495 -266 462 -321Q428 -376 372 -408Q315 -439 245 -440ZM97 -95Q95 -93 98 -90Q101 -87 103 -89Q105 -91 102 -94Q100 -97 97 -95ZM86 -103Q86 -101 89 -99Q92 -98 93 -100Q94 -102 91 -104Q88 -105 86 -103ZM119 -68Q117 -65 120 -61Q124 -58 127 -60Q128 -63 125 -67Q121 -70 119 -68ZM107 -82Q105 -80 107 -76Q110 -73 113 -74Q115 -76 113 -80Q110 -84 107 -82Z"/></svg></span><span>Code</span></a></span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section class="section pt-0">
+  <div class="container is-max-desktop">
+    <figure class="fig svgfig f1" id="tz">
+    <svg class="f1-d" viewBox="1.706 6.784 137.218 22.451" role="img" aria-label="Layer 0 plus Layer 1 plus Layer 2 plus more layers equals Painter's GS, on a zoomed crop of bonsai">
+      <g transform="translate(2,7.06)"><image href="assets/fig1/l0.webp" width="28" height="18.66" preserveAspectRatio="none"/><rect class="frame" width="28" height="18.66" stroke-width=".139"/></g>
+      <g transform="translate(35.6,7.06)"><image href="assets/fig1/l1.webp" width="28" height="18.66" preserveAspectRatio="none"/><rect class="frame" width="28" height="18.66" stroke-width=".139"/></g>
+      <g transform="translate(69.2,7.06)"><image href="assets/fig1/l2.webp" width="28" height="18.66" preserveAspectRatio="none"/><rect class="frame" width="28" height="18.66" stroke-width=".139"/></g>
+      <g transform="translate(110.59,7.06)"><image href="assets/fig1/full.webp" width="28" height="18.66" preserveAspectRatio="none"/><rect class="frame" width="28" height="18.66" stroke-width=".139"/></g>
+      <g class="lab" font-size="2.079" text-anchor="middle"><text x="16" y="28.61">Layer 0</text><text x="49.6" y="28.61">Layer 1</text><text x="83.2" y="28.61">Layer 2</text>
+        <text x="124.59" y="28.61" font-weight="700">Painter’s GS (Ours)</text></g>
+      <g stroke-width=".222"><circle class="op" cx="32.8" cy="16.39" r="1.68"/><path d="M31.93 16.39H33.67M32.8 15.52V17.27" stroke="currentColor"/>
+        <circle class="op" cx="66.4" cy="16.39" r="1.68"/><path d="M65.53 16.39H67.27M66.4 15.52V17.27" stroke="currentColor"/>
+        <circle class="op" cx="100" cy="16.39" r="1.68"/><path d="M99.13 16.39H100.87M100 15.52V17.27" stroke="currentColor"/>
+        <g fill="currentColor" stroke="none"><circle cx="103.11" cy="16.39" r=".308"/><circle cx="104.34" cy="16.39" r=".308"/><circle cx="105.57" cy="16.39" r=".308"/></g>
+        <path d="M106.889 15.916H109.583M106.889 16.868H109.583" stroke="currentColor"/></g>
+    </svg>
+    <svg class="f1-m" viewBox="-0.3 -0.3 95.8 62.8" role="img" aria-label="Layer 0 plus Layer 1 plus Layer 2 plus more layers equals Painter's GS, on a zoomed crop of bonsai">
+      <g><image href="assets/fig1/l0.webp" width="28" height="18.66" preserveAspectRatio="none"/><rect class="frame" width="28" height="18.66" stroke-width=".25"/></g>
+      <g transform="translate(33.6,0)"><image href="assets/fig1/l1.webp" width="28" height="18.66" preserveAspectRatio="none"/><rect class="frame" width="28" height="18.66" stroke-width=".25"/></g>
+      <g transform="translate(67.2,0)"><image href="assets/fig1/l2.webp" width="28" height="18.66" preserveAspectRatio="none"/><rect class="frame" width="28" height="18.66" stroke-width=".25"/></g>
+      <g transform="translate(32.8,26.6)"><image href="assets/fig1/full.webp" width="44" height="29.32" preserveAspectRatio="none"/><rect class="frame" width="44" height="29.32" stroke-width=".25"/></g>
+      <g class="lab" font-size="4" text-anchor="middle"><text x="14" y="23.2">Layer 0</text><text x="47.6" y="23.2">Layer 1</text><text x="81.2" y="23.2">Layer 2</text>
+        <text x="54.8" y="60.9" font-weight="700">Painter’s GS (Ours)</text></g>
+      <g stroke-width=".3"><circle class="op" cx="30.8" cy="9.33" r="2"/><path d="M29.75 9.33H31.85M30.8 8.28V10.38" stroke="currentColor"/>
+        <circle class="op" cx="64.4" cy="9.33" r="2"/><path d="M63.35 9.33H65.45M64.4 8.28V10.38" stroke="currentColor"/>
+        <circle class="op" cx="19.6" cy="41.26" r="2"/><path d="M18.55 41.26H20.65M19.6 40.21V42.31" stroke="currentColor"/>
+        <g fill="currentColor" stroke="none"><circle cx="23.4" cy="41.26" r=".38"/><circle cx="24.85" cy="41.26" r=".38"/><circle cx="26.3" cy="41.26" r=".38"/></g>
+        <path d="M28 40.7H31.2M28 41.82H31.2" stroke="currentColor"/></g>
+    </svg>
+  </figure>
+    <p class="cap"><b>Painter’s GS</b> progressively enhances any Gaussian splatting method by compositing residual layers in image space (⊕). Each upper layer models the errors left by the preceding layers, shown as |·|&nbsp;×&nbsp;5.</p>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 section-title">Abstract</h2>
+    <div class="prose content">
+      <p>3D Gaussian Splatting (3DGS) has become a widely adopted framework for novel view synthesis, offering real-time rendering with high reconstruction quality. However, a single set of Gaussians often leaves residual errors in view-dependent appearance, fine details, and the global brightness and color of the image. We present Painter’s GS, a multi-layer framework that builds on any Gaussian splatting method and progressively reconstructs scenes from coarse structure to fine details. Inspired by the Painter’s Algorithm, our method keeps each layer as a separate set of Gaussians. Each layer is rendered in its own pass and composited in image space, so a new layer is not occluded by the preceding layers and can focus on their residual errors. To effectively learn these residuals, we introduce an MLP-based color correction module with a zero-centered sigmoid activation and an error-driven Gaussian initialization strategy. Extensive experiments across multiple benchmarks demonstrate that our framework consistently improves diverse Gaussian splatting backbones without additional training iterations, establishing state-of-the-art performance.</p>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 section-title">Method</h2>
+    <figure class="fig svgfig" style="margin-left:auto;margin-right:auto">
+      <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><g id="f2g"><linearGradient id="ray0" gradientUnits="userSpaceOnUse" x1="5.00" y1="0" x2="30.35" y2="0"><stop offset="0" stop-color="#a9a9a9"/><stop offset="1" stop-color="#ebebeb"/></linearGradient><linearGradient id="ray0f" gradientUnits="userSpaceOnUse" x1="5.00" y1="0" x2="30.35" y2="0"><stop offset="0" stop-color="#eaeaea"/><stop offset="0.52" stop-color="#ffffff"/></linearGradient><radialGradient id="p0" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#51a2db"/><stop offset="0.34" stop-color="#78b7e3"/><stop offset="0.7" stop-color="#acd2ed"/><stop offset="1.0" stop-color="#b1d5ef"/></radialGradient><radialGradient id="p1" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#4fa1db"/><stop offset="0.34" stop-color="#76b6e3"/><stop offset="0.7" stop-color="#abd2ed"/><stop offset="1.0" stop-color="#b0d5ef"/></radialGradient><radialGradient id="p2" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#4b9fda"/><stop offset="0.34" stop-color="#73b4e2"/><stop offset="0.7" stop-color="#a9d1ed"/><stop offset="1.0" stop-color="#aed4ee"/></radialGradient><radialGradient id="p3" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#499ed9"/><stop offset="0.34" stop-color="#71b3e2"/><stop offset="0.7" stop-color="#a8d0ed"/><stop offset="1.0" stop-color="#add3ee"/></radialGradient><radialGradient id="p4" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#479cd9"/><stop offset="0.34" stop-color="#6fb2e1"/><stop offset="0.7" stop-color="#a7cfec"/><stop offset="1.0" stop-color="#acd3ee"/></radialGradient><radialGradient id="p5" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#4099d7"/><stop offset="0.34" stop-color="#6ab0e0"/><stop offset="0.7" stop-color="#a3ceec"/><stop offset="1.0" stop-color="#a9d1ed"/></radialGradient><radialGradient id="p6" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#e04b48"/><stop offset="0.34" stop-color="#e77270"/><stop offset="0.7" stop-color="#f0a9a7"/><stop offset="1.0" stop-color="#f1aeac"/></radialGradient><radialGradient id="p7" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#3c97d6"/><stop offset="0.34" stop-color="#67aee0"/><stop offset="0.7" stop-color="#a1cdeb"/><stop offset="1.0" stop-color="#a7d0ed"/></radialGradient><radialGradient id="p8" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#e04644"/><stop offset="0.34" stop-color="#e76f6d"/><stop offset="0.7" stop-color="#f0a7a5"/><stop offset="1.0" stop-color="#f1acaa"/></radialGradient><radialGradient id="p9" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#df4442"/><stop offset="0.34" stop-color="#e66d6c"/><stop offset="0.7" stop-color="#f0a6a4"/><stop offset="1.0" stop-color="#f0aba9"/></radialGradient><radialGradient id="p10" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#3a95d6"/><stop offset="0.34" stop-color="#65addf"/><stop offset="0.7" stop-color="#a0cceb"/><stop offset="1.0" stop-color="#a6d0ed"/></radialGradient><radialGradient id="p11" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#3593d5"/><stop offset="0.34" stop-color="#62abde"/><stop offset="0.7" stop-color="#9ecbeb"/><stop offset="1.0" stop-color="#a4cfec"/></radialGradient><radialGradient id="p12" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#de3e3b"/><stop offset="0.34" stop-color="#e66967"/><stop offset="0.7" stop-color="#efa3a1"/><stop offset="1.0" stop-color="#f0a9a7"/></radialGradient><radialGradient id="p13" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#3392d5"/><stop offset="0.34" stop-color="#60aade"/><stop offset="0.7" stop-color="#9dcaea"/><stop offset="1.0" stop-color="#a3ceec"/></radialGradient><radialGradient id="p14" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#3191d4"/><stop offset="0.34" stop-color="#5eaade"/><stop offset="0.7" stop-color="#9ccaea"/><stop offset="1.0" stop-color="#a2ceec"/></radialGradient><radialGradient id="p15" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#dd3a37"/><stop offset="0.34" stop-color="#e56563"/><stop offset="0.7" stop-color="#efa19f"/><stop offset="1.0" stop-color="#f0a7a5"/></radialGradient><radialGradient id="p16" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#2f90d4"/><stop offset="0.34" stop-color="#5da9dd"/><stop offset="0.7" stop-color="#9bc9ea"/><stop offset="1.0" stop-color="#a1cdec"/></radialGradient><radialGradient id="p17" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#2d8ed3"/><stop offset="0.34" stop-color="#5ba8dd"/><stop offset="0.7" stop-color="#9ac9ea"/><stop offset="1.0" stop-color="#a0cdec"/></radialGradient><radialGradient id="p18" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#dd3633"/><stop offset="0.34" stop-color="#e56260"/><stop offset="0.7" stop-color="#ee9f9d"/><stop offset="1.0" stop-color="#efa5a3"/></radialGradient><radialGradient id="p19" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#2a8dd3"/><stop offset="0.34" stop-color="#59a7dd"/><stop offset="0.7" stop-color="#99c8e9"/><stop offset="1.0" stop-color="#9fcceb"/></radialGradient><radialGradient id="p20" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#dc3431"/><stop offset="0.34" stop-color="#e4615f"/><stop offset="0.7" stop-color="#ee9e9c"/><stop offset="1.0" stop-color="#efa4a2"/></radialGradient><radialGradient id="p21" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#288cd2"/><stop offset="0.34" stop-color="#58a6dc"/><stop offset="0.7" stop-color="#98c8e9"/><stop offset="1.0" stop-color="#9ecceb"/></radialGradient><radialGradient id="p22" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#dc322f"/><stop offset="0.34" stop-color="#e45f5d"/><stop offset="0.7" stop-color="#ee9d9b"/><stop offset="1.0" stop-color="#efa3a1"/></radialGradient><radialGradient id="p23" cx="0.46" cy="0.44" r="0.80"><stop offset="0.0" stop-color="#268bd2"/><stop offset="0.34" stop-color="#56a5dc"/><stop offset="0.7" stop-color="#97c7e9"/><stop offset="1.0" stop-color="#9dcbeb"/></radialGradient><clipPath id="clipA"><rect x="47.35" y="6.81" width="21.84" height="14.56"/></clipPath><linearGradient id="ray27" gradientUnits="userSpaceOnUse" x1="82.29" y1="0" x2="107.64" y2="0"><stop offset="0" stop-color="#a9a9a9"/><stop offset="1" stop-color="#ebebeb"/></linearGradient><linearGradient id="ray27f" gradientUnits="userSpaceOnUse" x1="82.29" y1="0" x2="107.64" y2="0"><stop offset="0" stop-color="#eaeaea"/><stop offset="0.52" stop-color="#ffffff"/></linearGradient><clipPath id="clipB0"><rect x="124.64" y="2.65" width="12.50" height="8.33"/></clipPath><clipPath id="clipB1"><rect x="124.64" y="17.19" width="12.50" height="8.33"/></clipPath><clipPath id="clipBC"><rect x="152.54" y="6.81" width="21.84" height="14.56"/></clipPath><g transform="translate(0 0.028)"><line x1="73.36" y1="0.25" x2="73.36" y2="29.33" stroke="#c9c9c9" stroke-width="0.127"/><text x="15.000" y="2.285" fill="#1a1a1a" font-weight="700" text-anchor="middle">Prior methods</text><path d="M 5.00 14.09 L 30.35 3.19 L 30.35 24.98 Z" fill="url(#ray0f)"/><line x1="5.00" y1="14.09" x2="30.35" y2="3.19" stroke="url(#ray0)" stroke-width="0.127"/><line x1="5.00" y1="14.09" x2="30.35" y2="24.98" stroke="url(#ray0)" stroke-width="0.127"/><rect x="0.25" y="12.89" width="3.30" height="2.40" rx="0.42" fill="#5a5a5a"/><rect x="0.91" y="12.17" width="1.09" height="0.95" rx="0.26" fill="#5a5a5a"/><path d="M 3.25 13.44 L 5.00 13.13 L 5.00 15.05 L 3.25 14.73 Z" fill="#5a5a5a"/><g transform="translate(22.94 11.79) rotate(80.0)"><ellipse rx="0.94" ry="0.48" stroke="#c7cdd3" stroke-width="0.046" fill="url(#p0)"/></g><g transform="translate(21.50 18.52) rotate(55.0)"><ellipse rx="1.01" ry="0.75" stroke="#c6ccd2" stroke-width="0.046" fill="url(#p1)"/></g><g transform="translate(17.16 14.58) rotate(80.0)"><ellipse rx="1.01" ry="0.51" stroke="#c5cbd1" stroke-width="0.046" fill="url(#p2)"/></g><g transform="translate(26.77 14.31) rotate(10.0)"><ellipse rx="0.73" ry="0.46" stroke="#c5cbd1" stroke-width="0.046" fill="url(#p2)"/></g><g transform="translate(21.29 8.47) rotate(75.0)"><ellipse rx="0.95" ry="0.87" stroke="#c5cbd1" stroke-width="0.046" fill="url(#p2)"/></g><g transform="translate(28.41 16.61) rotate(35.0)"><ellipse rx="1.34" ry="0.74" stroke="#c5cbd1" stroke-width="0.046" fill="url(#p2)"/></g><g transform="translate(17.63 8.16) rotate(115.0)"><ellipse rx="0.71" ry="0.50" stroke="#c4cad1" stroke-width="0.046" fill="url(#p3)"/></g><g transform="translate(21.82 10.82) rotate(55.0)"><ellipse rx="1.14" ry="1.02" stroke="#c3c9d0" stroke-width="0.046" fill="url(#p4)"/></g><g transform="translate(20.10 17.01) rotate(145.0)"><ellipse rx="1.14" ry="1.01" stroke="#c2c8cf" stroke-width="0.046" fill="url(#p5)"/></g><g transform="translate(18.54 14.37) rotate(15.0)"><ellipse rx="0.82" ry="0.42" stroke="#c1c7ce" stroke-width="0.046" fill="url(#p6)"/></g><g transform="translate(15.39 14.25) rotate(15.0)"><ellipse rx="0.92" ry="0.47" stroke="#c0c7ce" stroke-width="0.046" fill="url(#p7)"/></g><g transform="translate(17.33 11.87) rotate(35.0)"><ellipse rx="0.98" ry="0.64" stroke="#c0c6cd" stroke-width="0.046" fill="url(#p7)"/></g><g transform="translate(20.17 11.82) rotate(35.0)"><ellipse rx="0.91" ry="0.59" stroke="#c0c6cd" stroke-width="0.046" fill="url(#p8)"/></g><g transform="translate(17.71 14.34) rotate(155.0)"><ellipse rx="0.80" ry="0.46" stroke="#bfc6cd" stroke-width="0.046" fill="url(#p9)"/></g><g transform="translate(14.84 13.73) rotate(155.0)"><ellipse rx="0.87" ry="0.50" stroke="#bfc6cd" stroke-width="0.046" fill="url(#p10)"/></g><g transform="translate(23.84 11.24) rotate(150.0)"><ellipse rx="1.42" ry="1.08" stroke="#bec5cc" stroke-width="0.046" fill="url(#p11)"/></g><g transform="translate(20.82 17.59) rotate(90.0)"><ellipse rx="1.18" ry="0.69" stroke="#bec4cc" stroke-width="0.046" fill="url(#p11)"/></g><g transform="translate(26.47 12.84) rotate(150.0)"><ellipse rx="1.33" ry="1.01" stroke="#bdc4cb" stroke-width="0.046" fill="url(#p12)"/></g><g transform="translate(16.97 19.02) rotate(125.0)"><ellipse rx="1.34" ry="1.10" stroke="#bdc4cb" stroke-width="0.046" fill="url(#p13)"/></g><g transform="translate(21.20 14.64) rotate(85.0)"><ellipse rx="0.82" ry="0.46" stroke="#bdc4cb" stroke-width="0.046" fill="url(#p13)"/></g><g transform="translate(25.27 12.60) rotate(160.0)"><ellipse rx="1.15" ry="0.55" stroke="#bdc3cb" stroke-width="0.046" fill="url(#p14)"/></g><g transform="translate(22.16 17.67) rotate(140.0)"><ellipse rx="1.01" ry="0.64" stroke="#bcc3ca" stroke-width="0.046" fill="url(#p15)"/></g><g transform="translate(19.22 16.87) rotate(140.0)"><ellipse rx="1.11" ry="0.70" stroke="#bcc3ca" stroke-width="0.046" fill="url(#p16)"/></g><g transform="translate(23.11 11.88) rotate(70.0)"><ellipse rx="1.15" ry="1.03" stroke="#bbc2ca" stroke-width="0.046" fill="url(#p17)"/></g><g transform="translate(19.98 15.00) rotate(140.0)"><ellipse rx="1.59" ry="0.80" stroke="#bbc2c9" stroke-width="0.046" fill="url(#p17)"/></g><g transform="translate(22.79 15.29) rotate(140.0)"><ellipse rx="1.47" ry="0.73" stroke="#bbc1c9" stroke-width="0.046" fill="url(#p18)"/></g><g transform="translate(14.48 21.50) rotate(55.0)"><ellipse rx="1.28" ry="1.09" stroke="#bac1c9" stroke-width="0.046" fill="url(#p19)"/></g><g transform="translate(18.69 17.29) rotate(45.0)"><ellipse rx="0.90" ry="0.48" stroke="#bac1c9" stroke-width="0.046" fill="url(#p19)"/></g><g transform="translate(25.63 11.47) rotate(70.0)"><ellipse rx="1.08" ry="0.97" stroke="#bac1c9" stroke-width="0.046" fill="url(#p20)"/></g><g transform="translate(21.86 11.16) rotate(70.0)"><ellipse rx="0.89" ry="0.54" stroke="#bac1c9" stroke-width="0.046" fill="url(#p21)"/></g><g transform="translate(21.24 18.12) rotate(45.0)"><ellipse rx="0.84" ry="0.45" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(20.62 20.65) rotate(35.0)"><ellipse rx="0.75" ry="0.37" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><ellipse cx="1.40" cy="28.10" rx="1.15" ry="1.01" fill="url(#p23)"/><text x="3.542" y="28.787" font-size="0.8333em" fill="#1a1a1a" font-weight="500" text-anchor="start">Trained first</text><ellipse cx="20.43" cy="28.10" rx="1.15" ry="1.01" fill="url(#p22)"/><text x="22.573" y="28.787" font-size="0.8333em" fill="#1a1a1a" font-weight="500" text-anchor="start">Added later</text><line x1="31.95" y1="14.09" x2="45.59" y2="14.09" stroke="#5a5a5a" stroke-width="0.176"/><polygon points="46.84,14.09 45.59,14.58 45.59,13.60" fill="#5a5a5a"/><text x="39.394" y="12.322" fill="#5a5a5a" font-weight="400" text-anchor="middle">render</text><g clip-path="url(#clipA)"><rect x="47.35" y="6.81" width="21.84" height="14.56" fill="#ffffff"/><g transform="translate(51.77 10.18) rotate(70.0)"><ellipse rx="1.20" ry="1.08" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(56.46 12.42) rotate(150.0)"><ellipse rx="1.61" ry="1.22" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(66.42 18.23) rotate(35.0)"><ellipse rx="1.93" ry="1.06" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(55.49 11.92) rotate(160.0)"><ellipse rx="1.44" ry="0.69" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(67.41 15.82) rotate(10.0)"><ellipse rx="1.15" ry="0.72" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(52.42 10.37) rotate(70.0)"><ellipse rx="1.50" ry="1.35" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(51.86 14.60) rotate(140.0)"><ellipse rx="1.93" ry="0.96" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(57.32 10.31) rotate(150.0)"><ellipse rx="2.01" ry="1.52" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(50.21 8.95) rotate(70.0)"><ellipse rx="1.19" ry="0.71" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(53.91 18.22) rotate(140.0)"><ellipse rx="1.45" ry="0.91" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(49.22 18.09) rotate(45.0)"><ellipse rx="1.15" ry="0.61" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(48.50 21.66) rotate(35.0)"><ellipse rx="1.05" ry="0.51" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(55.44 14.43) rotate(85.0)"><ellipse rx="1.29" ry="0.72" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(51.05 14.30) rotate(140.0)"><ellipse rx="2.46" ry="1.23" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(56.22 19.02) rotate(90.0)"><ellipse rx="1.93" ry="1.14" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(66.60 10.28) rotate(55.0)"><ellipse rx="2.20" ry="1.98" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(73.96 12.97) rotate(80.0)"><ellipse rx="2.00" ry="1.02" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(52.58 17.63) rotate(140.0)"><ellipse rx="1.88" ry="1.18" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(49.41 17.80) rotate(45.0)"><ellipse rx="1.48" ry="0.79" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(60.14 10.70) rotate(35.0)"><ellipse rx="1.70" ry="1.10" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(70.80 6.59) rotate(75.0)"><ellipse rx="2.06" ry="1.90" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(63.94 19.97) rotate(145.0)"><ellipse rx="2.31" ry="2.05" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(73.52 24.11) rotate(55.0)"><ellipse rx="2.28" ry="1.69" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(63.75 15.50) rotate(15.0)"><ellipse rx="1.85" ry="0.94" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(59.22 14.73) rotate(155.0)"><ellipse rx="1.75" ry="1.00" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(54.77 23.15) rotate(125.0)"><ellipse rx="2.85" ry="2.33" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(60.75 10.00) rotate(35.0)"><ellipse rx="2.27" ry="1.48" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(72.23 3.22) rotate(115.0)"><ellipse rx="1.98" ry="1.39" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(46.45 28.76) rotate(55.0)"><ellipse rx="2.94" ry="2.50" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(76.05 18.10) rotate(80.0)"><ellipse rx="3.08" ry="1.57" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(62.63 15.18) rotate(15.0)"><ellipse rx="2.59" ry="1.32" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(59.36 13.37) rotate(155.0)"><ellipse rx="2.45" ry="1.40" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g></g><rect x="47.35" y="6.81" width="21.84" height="14.56" fill="none" stroke="#1a1a1a" stroke-width="0.176"/><text x="92.287" y="2.285" fill="#1a1a1a" font-weight="700" text-anchor="middle">Ours</text><path d="M 82.29 14.09 L 107.64 3.19 L 107.64 24.98 Z" fill="url(#ray27f)"/><line x1="82.29" y1="14.09" x2="107.64" y2="3.19" stroke="url(#ray27)" stroke-width="0.127"/><line x1="82.29" y1="14.09" x2="107.64" y2="24.98" stroke="url(#ray27)" stroke-width="0.127"/><rect x="77.54" y="12.89" width="3.30" height="2.40" rx="0.42" fill="#5a5a5a"/><rect x="78.20" y="12.17" width="1.09" height="0.95" rx="0.26" fill="#5a5a5a"/><path d="M 80.54 13.44 L 82.29 13.13 L 82.29 15.05 L 80.54 14.73 Z" fill="#5a5a5a"/><g transform="translate(100.23 11.79) rotate(80.0)"><ellipse rx="0.94" ry="0.48" stroke="#c7cdd3" stroke-width="0.046" fill="url(#p0)"/></g><g transform="translate(98.79 18.52) rotate(55.0)"><ellipse rx="1.01" ry="0.75" stroke="#c6ccd2" stroke-width="0.046" fill="url(#p1)"/></g><g transform="translate(94.44 14.58) rotate(80.0)"><ellipse rx="1.01" ry="0.51" stroke="#c5cbd1" stroke-width="0.046" fill="url(#p2)"/></g><g transform="translate(104.06 14.31) rotate(10.0)"><ellipse rx="0.73" ry="0.46" stroke="#c5cbd1" stroke-width="0.046" fill="url(#p2)"/></g><g transform="translate(98.57 8.47) rotate(75.0)"><ellipse rx="0.95" ry="0.87" stroke="#c5cbd1" stroke-width="0.046" fill="url(#p2)"/></g><g transform="translate(105.70 16.61) rotate(35.0)"><ellipse rx="1.34" ry="0.74" stroke="#c5cbd1" stroke-width="0.046" fill="url(#p2)"/></g><g transform="translate(94.91 8.16) rotate(115.0)"><ellipse rx="0.71" ry="0.50" stroke="#c4cad1" stroke-width="0.046" fill="url(#p3)"/></g><g transform="translate(99.11 10.82) rotate(55.0)"><ellipse rx="1.14" ry="1.02" stroke="#c3c9d0" stroke-width="0.046" fill="url(#p4)"/></g><g transform="translate(97.39 17.01) rotate(145.0)"><ellipse rx="1.14" ry="1.01" stroke="#c2c8cf" stroke-width="0.046" fill="url(#p5)"/></g><g transform="translate(95.82 14.37) rotate(15.0)"><ellipse rx="0.82" ry="0.42" stroke="#c1c7ce" stroke-width="0.046" fill="url(#p6)"/></g><g transform="translate(92.68 14.25) rotate(15.0)"><ellipse rx="0.92" ry="0.47" stroke="#c0c7ce" stroke-width="0.046" fill="url(#p7)"/></g><g transform="translate(94.62 11.87) rotate(35.0)"><ellipse rx="0.98" ry="0.64" stroke="#c0c6cd" stroke-width="0.046" fill="url(#p7)"/></g><g transform="translate(97.46 11.82) rotate(35.0)"><ellipse rx="0.91" ry="0.59" stroke="#c0c6cd" stroke-width="0.046" fill="url(#p8)"/></g><g transform="translate(95.00 14.34) rotate(155.0)"><ellipse rx="0.80" ry="0.46" stroke="#bfc6cd" stroke-width="0.046" fill="url(#p9)"/></g><g transform="translate(92.13 13.73) rotate(155.0)"><ellipse rx="0.87" ry="0.50" stroke="#bfc6cd" stroke-width="0.046" fill="url(#p10)"/></g><g transform="translate(101.12 11.24) rotate(150.0)"><ellipse rx="1.42" ry="1.08" stroke="#bec5cc" stroke-width="0.046" fill="url(#p11)"/></g><g transform="translate(98.11 17.59) rotate(90.0)"><ellipse rx="1.18" ry="0.69" stroke="#bec4cc" stroke-width="0.046" fill="url(#p11)"/></g><g transform="translate(103.75 12.84) rotate(150.0)"><ellipse rx="1.33" ry="1.01" stroke="#bdc4cb" stroke-width="0.046" fill="url(#p12)"/></g><g transform="translate(94.25 19.02) rotate(125.0)"><ellipse rx="1.34" ry="1.10" stroke="#bdc4cb" stroke-width="0.046" fill="url(#p13)"/></g><g transform="translate(98.49 14.64) rotate(85.0)"><ellipse rx="0.82" ry="0.46" stroke="#bdc4cb" stroke-width="0.046" fill="url(#p13)"/></g><g transform="translate(102.55 12.60) rotate(160.0)"><ellipse rx="1.15" ry="0.55" stroke="#bdc3cb" stroke-width="0.046" fill="url(#p14)"/></g><g transform="translate(99.45 17.67) rotate(140.0)"><ellipse rx="1.01" ry="0.64" stroke="#bcc3ca" stroke-width="0.046" fill="url(#p15)"/></g><g transform="translate(96.51 16.87) rotate(140.0)"><ellipse rx="1.11" ry="0.70" stroke="#bcc3ca" stroke-width="0.046" fill="url(#p16)"/></g><g transform="translate(100.39 11.88) rotate(70.0)"><ellipse rx="1.15" ry="1.03" stroke="#bbc2ca" stroke-width="0.046" fill="url(#p17)"/></g><g transform="translate(97.27 15.00) rotate(140.0)"><ellipse rx="1.59" ry="0.80" stroke="#bbc2c9" stroke-width="0.046" fill="url(#p17)"/></g><g transform="translate(100.07 15.29) rotate(140.0)"><ellipse rx="1.47" ry="0.73" stroke="#bbc1c9" stroke-width="0.046" fill="url(#p18)"/></g><g transform="translate(91.77 21.50) rotate(55.0)"><ellipse rx="1.28" ry="1.09" stroke="#bac1c9" stroke-width="0.046" fill="url(#p19)"/></g><g transform="translate(95.97 17.29) rotate(45.0)"><ellipse rx="0.90" ry="0.48" stroke="#bac1c9" stroke-width="0.046" fill="url(#p19)"/></g><g transform="translate(102.92 11.47) rotate(70.0)"><ellipse rx="1.08" ry="0.97" stroke="#bac1c9" stroke-width="0.046" fill="url(#p20)"/></g><g transform="translate(99.15 11.16) rotate(70.0)"><ellipse rx="0.89" ry="0.54" stroke="#bac1c9" stroke-width="0.046" fill="url(#p21)"/></g><g transform="translate(98.53 18.12) rotate(45.0)"><ellipse rx="0.84" ry="0.45" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(97.91 20.65) rotate(35.0)"><ellipse rx="0.75" ry="0.37" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><line x1="109.24" y1="6.82" x2="122.88" y2="6.82" stroke="#268bd2" stroke-width="0.176"/><polygon points="124.13,6.82 122.88,7.31 122.88,6.33" fill="#268bd2"/><text x="116.682" y="5.053" fill="#5a5a5a" font-weight="400" text-anchor="middle">render</text><g clip-path="url(#clipB0)"><rect x="124.64" y="2.65" width="12.50" height="8.33" fill="#ffffff"/><g transform="translate(135.56 9.19) rotate(35.0)"><ellipse rx="1.11" ry="0.61" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(129.30 5.57) rotate(160.0)"><ellipse rx="0.82" ry="0.40" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(136.12 7.81) rotate(10.0)"><ellipse rx="0.66" ry="0.41" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(127.54 4.69) rotate(70.0)"><ellipse rx="0.86" ry="0.77" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(130.34 4.65) rotate(150.0)"><ellipse rx="1.15" ry="0.87" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(126.27 3.88) rotate(70.0)"><ellipse rx="0.68" ry="0.41" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(125.29 11.15) rotate(35.0)"><ellipse rx="0.60" ry="0.29" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(129.27 7.01) rotate(85.0)"><ellipse rx="0.74" ry="0.41" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(126.75 6.94) rotate(140.0)"><ellipse rx="1.41" ry="0.71" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(129.72 9.64) rotate(90.0)"><ellipse rx="1.10" ry="0.65" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(135.65 4.64) rotate(55.0)"><ellipse rx="1.26" ry="1.13" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(139.87 6.18) rotate(80.0)"><ellipse rx="1.15" ry="0.58" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(127.63 8.85) rotate(140.0)"><ellipse rx="1.08" ry="0.68" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(125.82 8.94) rotate(45.0)"><ellipse rx="0.85" ry="0.45" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(138.06 2.53) rotate(75.0)"><ellipse rx="1.18" ry="1.09" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(134.13 10.18) rotate(145.0)"><ellipse rx="1.32" ry="1.18" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(139.61 12.56) rotate(55.0)"><ellipse rx="1.31" ry="0.97" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(128.89 12.00) rotate(125.0)"><ellipse rx="1.63" ry="1.34" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(132.31 4.48) rotate(35.0)"><ellipse rx="1.30" ry="0.85" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(138.88 0.60) rotate(115.0)"><ellipse rx="1.13" ry="0.79" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(124.12 15.22) rotate(55.0)"><ellipse rx="1.68" ry="1.43" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(141.07 9.11) rotate(80.0)"><ellipse rx="1.76" ry="0.90" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(133.38 7.44) rotate(15.0)"><ellipse rx="1.48" ry="0.76" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(131.51 6.41) rotate(155.0)"><ellipse rx="1.40" ry="0.80" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g></g><rect x="124.64" y="2.65" width="12.50" height="8.33" fill="none" stroke="#1a1a1a" stroke-width="0.176"/><text x="130.887" y="14.247" fill="#1a1a1a" font-weight="500" text-anchor="middle">Layer 0</text><line x1="109.24" y1="21.36" x2="122.88" y2="21.36" stroke="#dc322f" stroke-width="0.176"/><polygon points="124.13,21.36 122.88,21.85 122.88,20.87" fill="#dc322f"/><text x="116.682" y="19.592" fill="#5a5a5a" font-weight="400" text-anchor="middle">render</text><g clip-path="url(#clipB1)"><rect x="124.64" y="17.19" width="12.50" height="8.33" fill="#ffffff"/><g transform="translate(127.17 19.12) rotate(70.0)"><ellipse rx="0.69" ry="0.62" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(129.85 20.40) rotate(150.0)"><ellipse rx="0.92" ry="0.70" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(127.22 21.65) rotate(140.0)"><ellipse rx="1.10" ry="0.55" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(128.39 23.72) rotate(140.0)"><ellipse rx="0.83" ry="0.52" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(125.71 23.65) rotate(45.0)"><ellipse rx="0.66" ry="0.35" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(131.96 19.42) rotate(35.0)"><ellipse rx="0.97" ry="0.63" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(134.03 22.16) rotate(15.0)"><ellipse rx="1.06" ry="0.54" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(131.43 21.72) rotate(155.0)"><ellipse rx="1.00" ry="0.57" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g></g><rect x="124.64" y="17.19" width="12.50" height="8.33" fill="none" stroke="#1a1a1a" stroke-width="0.176"/><text x="130.887" y="28.787" fill="#1a1a1a" font-weight="500" text-anchor="middle">Layer 1</text><path d="M 137.14 6.82 L 140.44 6.82 L 140.44 21.36 L 137.14 21.36" fill="none" stroke="#1a1a1a" stroke-width="0.176"/><rect x="138.18" y="11.83" width="4.52" height="4.52" fill="#fff"/><circle cx="140.44" cy="14.09" r="1.66" fill="#fff" stroke="#1a1a1a" stroke-width="0.282"/><path d="M139.57 14.09 H141.30 M140.44 13.22 V14.95" stroke="#1a1a1a" stroke-width="0.282"/><line x1="143.20" y1="14.09" x2="150.78" y2="14.09" stroke="#1a1a1a" stroke-width="0.176"/><polygon points="152.03,14.09 150.78,14.58 150.78,13.60" fill="#1a1a1a"/><g clip-path="url(#clipBC)"><rect x="152.54" y="6.81" width="21.84" height="14.56" fill="#ffffff"/><g transform="translate(171.61 18.23) rotate(35.0)"><ellipse rx="1.93" ry="1.06" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(160.68 11.92) rotate(160.0)"><ellipse rx="1.44" ry="0.69" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(172.60 15.82) rotate(10.0)"><ellipse rx="1.15" ry="0.72" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(157.61 10.37) rotate(70.0)"><ellipse rx="1.50" ry="1.35" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(162.51 10.31) rotate(150.0)"><ellipse rx="2.01" ry="1.52" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(155.40 8.95) rotate(70.0)"><ellipse rx="1.19" ry="0.71" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(153.68 21.66) rotate(35.0)"><ellipse rx="1.05" ry="0.51" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(160.63 14.43) rotate(85.0)"><ellipse rx="1.29" ry="0.72" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(156.23 14.30) rotate(140.0)"><ellipse rx="2.46" ry="1.23" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(161.41 19.02) rotate(90.0)"><ellipse rx="1.93" ry="1.14" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(171.78 10.28) rotate(55.0)"><ellipse rx="2.20" ry="1.98" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(179.15 12.97) rotate(80.0)"><ellipse rx="2.00" ry="1.02" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(157.77 17.63) rotate(140.0)"><ellipse rx="1.88" ry="1.18" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(154.60 17.80) rotate(45.0)"><ellipse rx="1.48" ry="0.79" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(175.99 6.59) rotate(75.0)"><ellipse rx="2.06" ry="1.90" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(169.13 19.97) rotate(145.0)"><ellipse rx="2.31" ry="2.05" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(178.70 24.11) rotate(55.0)"><ellipse rx="2.28" ry="1.69" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(159.96 23.15) rotate(125.0)"><ellipse rx="2.85" ry="2.33" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(165.94 10.00) rotate(35.0)"><ellipse rx="2.27" ry="1.48" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(177.42 3.22) rotate(115.0)"><ellipse rx="1.98" ry="1.39" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(151.63 28.76) rotate(55.0)"><ellipse rx="2.94" ry="2.50" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(181.24 18.10) rotate(80.0)"><ellipse rx="3.08" ry="1.57" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(167.81 15.18) rotate(15.0)"><ellipse rx="2.59" ry="1.32" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(164.55 13.37) rotate(155.0)"><ellipse rx="2.45" ry="1.40" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p23)"/></g><g transform="translate(156.96 10.18) rotate(70.0)"><ellipse rx="1.20" ry="1.08" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(161.65 12.42) rotate(150.0)"><ellipse rx="1.61" ry="1.22" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(157.05 14.60) rotate(140.0)"><ellipse rx="1.93" ry="0.96" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(159.10 18.22) rotate(140.0)"><ellipse rx="1.45" ry="0.91" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(154.41 18.09) rotate(45.0)"><ellipse rx="1.15" ry="0.61" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(165.32 10.70) rotate(35.0)"><ellipse rx="1.70" ry="1.10" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(168.94 15.50) rotate(15.0)"><ellipse rx="1.85" ry="0.94" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g><g transform="translate(164.41 14.73) rotate(155.0)"><ellipse rx="1.75" ry="1.00" stroke="#b9c0c8" stroke-width="0.046" fill="url(#p22)"/></g></g><rect x="152.54" y="6.81" width="21.84" height="14.56" fill="none" stroke="#1a1a1a" stroke-width="0.176"/></g></g></defs></svg>
+      <div class="f2-card">
+        <svg class="f2 f2-d" viewBox="0 -0.3 174.625 30" role="img" aria-label="Prior methods render all Gaussians in one pass, so Gaussians added later are hidden behind those trained first. Ours renders Layer 0 and Layer 1 in separate passes and adds the images."><use href="#f2g"/></svg>
+        <div class="f2-m">
+          <svg class="f2" viewBox="0 -0.6 72.6 30.4" role="img" aria-label="Prior methods: all Gaussians rendered in one pass; those added later are hidden behind those trained first."><use href="#f2g"/></svg>
+          <svg class="f2 f2-o" viewBox="76.2 -0.9 98.6 30.8" role="img" aria-label="Ours: Layer 0 and Layer 1 rendered in separate passes and added."><use href="#f2g"/></svg>
+        </div>
+      </div>
+    </figure>
+    <figure class="fig orb">
+      <div class="orb-stage" id="orb">
+        <picture><source media="(max-width: 759px)" srcset="assets/orbit/orbit_m.webp"><img loading="lazy" decoding="async" src="assets/orbit/orbit_pc.webp" alt="Layer 0 plus Layer 1 equals Painter's GS, on the same view of bonsai"></picture>
+        <video muted playsinline loop preload="none" aria-hidden="true" data-pc="assets/orbit/orbit_pc.mp4" data-m="assets/orbit/orbit_m.mp4"></video>
+        <svg class="orb-d" viewBox="0 0 1920 580" aria-hidden="true" stroke-width="3"><circle cx="625" cy="290" r="23.5"/><path d="M613 290H637M625 278V302M1276 283.5H1314M1276 296.5H1314"/></svg>
+        <svg class="orb-m" viewBox="0 0 720 874" aria-hidden="true" stroke-width="2.5"><circle cx="360" cy="165" r="16"/><path d="M352 165H368M360 157V173M47 629.5H73M47 638.5H73"/></svg>
+        <span class="orb-lab" style="--x:15.104%;--mx:22.917%">Layer 0</span>
+        <span class="orb-lab" style="--x:50%;--mx:77.083%">Layer 1</span>
+        <span class="orb-lab ours" style="--x:84.896%;--mx:50%">Painter’s GS (Ours)</span>
+        <span class="orb-btn" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z" fill="currentColor"/></svg></span>
+      </div>
+      <figcaption>Layer&nbsp;1 is shown as <span class="nowrap">|·| × 5</span>.</figcaption>
+    </figure>
+    <ul class="prose content pts">
+      <li><b>Progressive residual learning.</b> The base layer can be any Gaussian splatting method, and each upper layer is a separate set of 3D Gaussians trained to reconstruct the residual errors left by the preceding layers.</li>
+      <li><b>Image-space compositing.</b> Unlike existing methods, which render all Gaussians in a single <span style="white-space:nowrap">α-blending</span> pass, we render each layer in its own pass and sum the resulting images. The preceding layers thus cannot occlude the upper layer or weaken its gradient.</li>
+      <li><b>Error-driven initialization.</b> We place new primitives where the reconstruction error is largest. We attribute the pixel-wise error to the Gaussians of the preceding layers, and initialize the new layer from the positions of those with the highest error contribution scores.</li>
+    </ul>
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 section-title">Results</h2>
+    <noscript><p class="cap">This page needs JavaScript for the interactive figures.</p></noscript>
+
+    <div class="fig">
+      <div class="pager" id="qc-nav" role="group" aria-label="Comparison examples">
+      <button type="button" class="pg-a pg-p" aria-label="Previous example"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="qc-stage" id="qc" role="group" aria-label="The baseline (left), Layer 1 (middle) and Painter's GS (right) on the same view">
+        <span class="sc-tag qc-ta"></span><span class="sc-tag qc-tl">|Layer 1| × 5</span><span class="sc-tag qc-tb">+ Painter’s GS</span>
+        <div class="qc-handle" role="slider" tabindex="0" aria-label="Divider between the baseline and Layer 1" aria-valuemin="0" aria-valuemax="100" aria-valuenow="33"><span class="qc-knob" aria-hidden="true">&#8249;&#8203;&#8250;</span></div>
+        <div class="qc-handle" role="slider" tabindex="0" aria-label="Divider between Layer 1 and Painter's GS" aria-valuemin="0" aria-valuemax="100" aria-valuenow="67"><span class="qc-knob" aria-hidden="true">&#8249;&#8203;&#8250;</span></div>
+        <button type="button" class="qc-pp" hidden></button>
+      </div>
+      <div class="pg-d"></div>
+      <button type="button" class="pg-a pg-n" aria-label="Next example"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="media-status" id="qc-status" role="status"></div>
+    </div>
+
+    <div class="fig" id="psnr">
+      <div class="tabs-seg tabs-top" role="tablist" aria-label="Benchmark" id="db-tabs"></div>
+      <div class="legend-row" aria-hidden="true"><span>Baseline</span><svg viewBox="0 0 56 12"><path class="link" d="M4 6H37"/><circle class="b" cx="4.4" cy="6" r="4.4"/><path class="o" d="M42 6L36 2.75V9.25Z"/><circle class="o" cx="50" cy="6" r="4.4"/></svg><span>+ Painter’s GS</span></div>
+      <div class="db-plot" id="db" role="group" aria-label="PSNR of nine Gaussian splatting backbones before and after adding Painter's GS, on three benchmarks"></div>
+    </div>
+
+  </div>
+</section>
+
+<section class="section">
+  <div class="container is-max-desktop">
+    <h2 class="title is-3 section-title">Novel View Synthesis</h2>
+
+    <div class="fig">
+      <div class="pager" id="nv-nav" role="group" aria-label="Novel view examples">
+      <button type="button" class="pg-a pg-p" aria-label="Previous example"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+      <div class="qc-stage" id="nv" role="group" aria-label="The baseline (left), Layer 1 (middle) and Painter's GS (right) on the same view">
+        <span class="sc-tag qc-ta"></span><span class="sc-tag qc-tl">|Layer 1| × 5</span><span class="sc-tag qc-tb">+ Painter’s GS</span>
+        <div class="qc-handle" role="slider" tabindex="0" aria-label="Divider between the baseline and Layer 1" aria-valuemin="0" aria-valuemax="100" aria-valuenow="33"><span class="qc-knob" aria-hidden="true">&#8249;&#8203;&#8250;</span></div>
+        <div class="qc-handle" role="slider" tabindex="0" aria-label="Divider between Layer 1 and Painter's GS" aria-valuemin="0" aria-valuemax="100" aria-valuenow="67"><span class="qc-knob" aria-hidden="true">&#8249;&#8203;&#8250;</span></div>
+        <button type="button" class="qc-pp" hidden></button>
+      </div>
+      <div class="pg-d"></div>
+      <button type="button" class="pg-a pg-n" aria-label="Next example"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
+      </div>
+      <div class="media-status" id="nv-status" role="status"></div>
+    </div>
+
+  </div>
+</section>
+
+<section class="section" id="BibTeX">
+  <div class="container is-max-desktop col">
+    <h2 class="title is-3 section-title">BibTeX</h2>
+    <pre class="bib"><button type="button" class="button is-small copy">Copy</button><code><span class="bl b0">@misc{kim2026paintersgs,</span><span class="bl f">  title = {{Painter's GS}: Progressive Residual Learning for Gaussian Splatting},</span><span class="bl f">  author = {Kim, Jongyoon and Kim, Hyunbae and Won, Jungdam},</span><span class="bl f">  year = {2026},</span><span class="bl f">  eprint = {2612.37777},</span><span class="bl f">  archivePrefix = {arXiv},</span><span class="bl f">  primaryClass = {cs.CV},</span><span class="bl f">  url = {https://arxiv.org/abs/2612.37777}</span><span class="bl">}</span></code></pre>
+  </div>
+</section>
+
+</main>
+<footer class="site-foot">The website template is borrowed from <a href="https://github.com/nerfies/nerfies.github.io" target="_blank" rel="noopener">Nerfies</a>.</footer>
+
+<script id="queue-js">
+  // Download order, as on the InstantGS page: the first screen, then the media further down, one item at a time in page order, so
+  // it is there before the reader is. What the reader scrolls near starts at once, and the queue waits until the clip on screen
+  // (VIEW) is complete. Skipped under Save-Data or on 2G.
+  var PF = [], VIEW = null, SAVE = (function (c) { return !!c && (c.saveData || /2g/.test(c.effectiveType || "")); })(navigator.connection);
+  function prefetch(rank, fn) { PF.push([rank, fn]); }
+  function whole(v) {                                                      // resolves when the clip is fully buffered (or the browser stops, fails, or 30 s pass)
+    return new Promise(function (done) {
+      var t = setTimeout(end, 30000), ev = ["progress", "suspend", "error"];
+      function end() { clearTimeout(t); ev.forEach(function (n) { v.removeEventListener(n, look); }); done(); }
+      function look(e) {
+        var b = v.buffered;
+        if (v.error || e && e.type !== "progress" || b.length === 1 && b.start(0) < .05 && b.end(0) >= v.duration - .05) end();
+      }
+      ev.forEach(function (n) { v.addEventListener(n, look); }); look();
+    });
+  }
+  function inTurn(steps) {                                                 // one after another, each after the clip on screen
+    return steps.reduce(function (p, f) { return p.then(function () { return VIEW && whole(VIEW); }).then(f).catch(function () {}); }, Promise.resolve());
+  }
+  addEventListener("load", function () { if (!SAVE) inTurn(PF.sort(function (a, b) { return a[0] - b[0]; }).map(function (x) { return x[1]; })); });
+</script>
+<script>
+  function selectTab(el, index) {
+    Array.prototype.forEach.call(el.children, function (b, i) {
+      b.setAttribute("aria-selected", i === index ? "true" : "false");
+      b.tabIndex = i === index ? 0 : -1;
+    });
+  }
+  function tabs(el, labels, onPick, initial) {
+    labels.forEach(function (l, i) {
+      var b = document.createElement("button"); b.type = "button"; b.setAttribute("role", "tab"); b.textContent = l;
+      b.addEventListener("click", function () { selectTab(el, i); onPick(i); });
+      el.appendChild(b);
+    });
+    selectTab(el, initial || 0);
+    el.addEventListener("keydown", function (e) {
+      var bs = [].slice.call(el.children), i = bs.indexOf(e.target), n = bs.length;
+      var j = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: n - 1 }[e.key];
+      if (i < 0 || j === undefined) return;
+      e.preventDefault();
+      var next = bs[(j + n) % n]; next.focus(); if (next.getAttribute("aria-selected") !== "true") next.click();
+    });
+  }
+  function bindDividerKeys(slider, fraction, move) {
+    slider.addEventListener("keydown", function (e) {
+      var s = fraction();
+      switch (e.key) {
+        case "Home": s = 0; break;
+        case "End": s = 1; break;
+        case "ArrowLeft": case "ArrowDown": s -= 0.05; break;
+        case "ArrowRight": case "ArrowUp": s += 0.05; break;
+        case "PageDown": s -= 0.10; break;
+        case "PageUp": s += 0.10; break;
+        default: return;
+      }
+      e.preventDefault();
+      move(Math.min(1, Math.max(0, s)));
+    });
+  }
+  var PHONE = matchMedia("(max-width: 599px)");
+  function onMQ(mq, fn) { mq.addEventListener ? mq.addEventListener("change", fn) : mq.addListener(fn); }
+
+  function carousel(id, folder, SC) {                                         // baseline | Layer 1 | Painter's GS, two dividers
+    // video: baseline, Layer 1 and ours stacked in one file (top to bottom), drawn on one canvas, so the panels cannot drift apart
+    var st = document.getElementById(id), status = document.getElementById(id + "-status");
+    var hd = st.querySelectorAll(".qc-handle"), tag = [".qc-ta", ".qc-tl", ".qc-tb"].map(function (k) { return st.querySelector(k); }), ta = tag[0];
+    var d = [1 / 3, 2 / 3], at = d, touched = false, req = 0, a, l, b, shown = null;   // the two dividers, 0..1; at = where this example starts
+    function place() {
+      if (b) {
+        l.style.clipPath = "inset(0 " + 100 * (1 - d[1]) + "% 0 " + 100 * d[0] + "%)";
+        b.style.clipPath = "inset(0 0 0 " + 100 * d[1] + "%)";
+      }
+      hd.forEach(function (h, k) { h.style.left = 100 * d[k] + "%"; h.setAttribute("aria-valuenow", Math.round(100 * d[k])); });
+      draw(); fit();
+    }
+    function fit() {                                                       // Layer 1's tag follows the middle of its panel, the outer two stay in the corners; one that a divider would cut is hidden
+      tag[1].style.left = 50 * (d[0] + d[1]) + "%";
+      var r = st.getBoundingClientRect(), e = [0, d[0], d[1], 1];
+      tag.forEach(function (x, k) {
+        var q = x.getBoundingClientRect();
+        x.style.visibility = q.left - r.left >= e[k] * r.width + (k && 2) && q.right - r.left <= e[k + 1] * r.width - (k < 2 && 2) ? "visible" : "hidden";
+      });
+    }
+    function start() {                                                     // Layer 1 opens on the corrected region (q.d; q.m on phones), but every tag fits in its panel
+      var W = st.clientWidth, g = 4, u = (ta.offsetLeft + ta.offsetWidth + g) / W, v = (tag[2].offsetLeft - g) / W, w = (tag[1].offsetWidth + 2 * g) / W;
+      var x = Math.max(at[0], u), y = Math.min(v, Math.max(at[1], x + w));
+      d = [Math.max(u, Math.min(x, y - w)), y];
+      place();
+    }
+    function move(k, v) { touched = true; d[k] = v; if (k) d[0] = Math.min(d[0], v); else d[1] = Math.max(d[1], v); place(); }   // a divider pushes the other one
+    // the playing example: hidden video -> one canvas over the three poster images (the posters stay until the first frame)
+    var clip = null, pp = st.querySelector(".qc-pp"), near = false, inView = false, held = false, small = matchMedia("(max-width: 759px)");
+    function draw() {
+      if (!clip || !clip.on) return;
+      var v = clip.v, c = clip.c, w = v.videoWidth, h = v.videoHeight / 3, x = [0, Math.round(d[0] * w), Math.round(d[1] * w), w];
+      if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+      for (var k = 0; k < 3; k++) if (x[k + 1] > x[k]) clip.g.drawImage(v, x[k], k * h, x[k + 1] - x[k], h, x[k], 0, x[k + 1] - x[k], h);
+    }
+    function icon() {
+      pp.hidden = !clip;
+      pp.setAttribute("aria-label", held ? "Play video" : "Pause video");
+      pp.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + (held ? "M7 4l13 8-13 8z" : "M6 4h4v16H6zM14 4h4v16h-4z") + '"/></svg>';
+    }
+    function run() {
+      if (!clip || !near) return;
+      if (inView) VIEW = clip.v; else if (VIEW === clip.v) VIEW = null;
+      if (!inView || held) { clip.v.pause(); return; }
+      if (clip.v.readyState < 4 && clip.v.networkState === 2 && !clip.go) {   // still loading: the poster stays until the rest will arrive in time (at most 10 s)
+        if (!clip.wait) {
+          var k = clip, go = function () { clearTimeout(k.wait); k.go = true; if (clip === k) run(); };
+          k.wait = setTimeout(go, 10000);
+          ["canplaythrough", "suspend"].forEach(function (n) { k.v.addEventListener(n, go, { once: true }); });
+        }
+        return;
+      }
+      clip.v.play().catch(function (e) { if (e.name === "NotAllowedError") { held = true; icon(); } });
+    }
+    function stopClip() { if (clip) { var k = clip; clip = null; if (VIEW === k.v) VIEW = null; k.v.pause(); k.v.remove(); icon(); } }   // its data stays in pool
+    var pool = {};                                                         // one video per file, kept once loaded: coming back needs no download
+    function video(q) {
+      var u = folder + q.scene + ".mp4", v = pool[u];
+      if (!v) {
+        v = pool[u] = document.createElement("video");
+        v.muted = true; v.loop = true; v.playsInline = true; v.setAttribute("playsinline", ""); v.preload = "auto"; v.setAttribute("aria-hidden", "true");
+        v.src = u;
+      }
+      return v;
+    }
+    function startClip(q) {
+      var v = video(q), c = document.createElement("canvas"), k = { v: v, c: c, g: c.getContext("2d"), on: false };
+      if (v.currentTime) v.currentTime = 0;                                // the poster is frame 0
+      c.className = "qc-v"; c.style.visibility = "hidden"; c.setAttribute("aria-hidden", "true");
+      function frame() {
+        if (clip !== k) return;
+        if (v.readyState >= 2 && !v.seeking) { k.on = true; draw(); c.style.visibility = ""; }
+        if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(frame); else if (!v.paused) requestAnimationFrame(frame);
+      }
+      if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(frame); else v.addEventListener("playing", frame);
+      st.append(v); b.after(c); clip = k; held = STILL.matches;
+      icon(); run();
+    }
+    pp.addEventListener("click", function () { held = !held; icon(); run(); });
+    ["pointerdown", "keydown"].forEach(function (n) { pp.addEventListener(n, function (e) { e.stopPropagation(); }); });
+    new IntersectionObserver(function (es) { inView = es[es.length - 1].isIntersecting; run(); if (inView) rest(); }, { threshold: .15 }).observe(st);
+    new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { o.disconnect(); wake(); } }, { rootMargin: "600px 0px" }).observe(st);
+    var first, asked = false;                                              // first: settles when the first example is on the page
+    function wake() { if (!near) { near = true; first = show(cur, 1); } return first; }
+    function pics(q) { return Promise.all(["_base", "_l1", "_ours"].map(function (x) { var i = new Image(); i.src = folder + q.scene + x + ".webp"; return i.decode(); })); }
+    function rest() {                                                      // the other clips, once the reader is here
+      if (asked || SAVE) return;
+      asked = true;
+      inTurn(SC.filter(function (q) { return q.video; }).map(function (q) { return function () { return whole(video(q)); }; }));
+    }
+    prefetch(2, function () {                                              // first example, then the other images
+      return wake().then(function () { return clip && whole(clip.v); }).then(function () { return inTurn(SC.map(function (q) { return function () { return pics(q); }; })); });
+    });
+    var nav = document.getElementById(id + "-nav"), dots = [], cur = 0;
+    var STILL = matchMedia("(prefers-reduced-motion: reduce)");
+    function mark(i) {
+      cur = i;
+      dots.forEach(function (d, k) { if (k === i) d.setAttribute("aria-current", "true"); else d.removeAttribute("aria-current"); });
+    }
+    function go(i, dir) { i = (i + SC.length) % SC.length; if (i === cur) return; mark(i); show(i, dir); }
+    function show(i, dir) {                                                // swap the three panels together, after all decode
+      var q = SC[i], n = ++req, ia = new Image(), il = new Image(), ib = new Image(), base = folder + q.scene;
+      st.setAttribute("aria-busy", "true");
+      status.textContent = "Loading " + q.scene + "…";
+      ia.className = "qc-a"; il.className = "qc-l"; ib.className = "qc-b"; ia.decoding = il.decoding = ib.decoding = "async";
+      ia.src = base + "_base.webp"; il.src = base + "_l1.webp"; ib.src = base + "_ours.webp";
+      return Promise.all([ia.decode(), il.decode(), ib.decode()]).then(function () {
+        if (n !== req) return;
+        stopClip();
+        var old = [].slice.call(st.querySelectorAll("img, .qc-v"));
+        a = ia; l = il; b = ib;
+        a.alt = q.base + " rendering of " + q.scene; l.alt = "Layer 1 of the same view, absolute value times 5"; b.alt = q.base + " + Painter's GS rendering of " + q.scene;
+        ta.before(a, l, b);
+        if (q.video) startClip(q);
+        ta.textContent = q.base;
+        at = small.matches && q.m || q.d; touched = false; start();
+        shown = i; st.removeAttribute("aria-busy"); status.textContent = "";
+        function drop() { old.forEach(function (x) { x.remove(); }); }
+        if (!old.length || STILL.matches || !a.animate) drop();
+        else [a, l, b].concat(clip ? clip.c : []).forEach(function (x) {                                 // the new example slides in over the old one
+          x.animate([{ transform: "translateX(" + 100 * dir + "%)" }, { transform: "none" }], { duration: 320, easing: "cubic-bezier(.2,.7,.2,1)" }).finished.then(drop, drop);
+        });
+        [i + 1, i - 1].forEach(function (k) {                              // neighbours ready before the next click
+          var p = folder + SC[(k + SC.length) % SC.length].scene;
+          ["_base", "_l1", "_ours"].forEach(function (x) { new Image().src = p + x + ".webp"; });
+        });
+      }, function () {
+        if (n !== req) return;
+        st.removeAttribute("aria-busy");
+        status.textContent = q.scene + " could not load.";
+        if (shown !== null) mark(shown);
+      });
+    }
+    var grab = null, x0 = null, down = false;
+    function drag(e) {                                                     // the nearer divider; where they touch, the direction of the drag picks one
+      var r = st.getBoundingClientRect(), x = Math.min(1, Math.max(0, (e.clientX - r.left) / r.width)), m = 24 / r.width;
+      if (grab === null) {
+        if (d[1] - d[0] >= m) grab = Math.abs(x - d[0]) <= Math.abs(x - d[1]) ? 0 : 1;
+        else if (x <= d[0] - m || x >= d[1] + m) grab = x < d[0] ? 0 : 1;
+        else if (x0 === null) { x0 = x; return; }
+        else if (Math.abs(x - x0) * r.width < 3) return;
+        else grab = x < x0 ? 0 : 1;
+      }
+      move(grab, x);
+    }
+    st.addEventListener("pointerdown", function (e) { down = true; grab = x0 = null; st.setPointerCapture(e.pointerId); drag(e); });
+    st.addEventListener("pointermove", function (e) { if (down) drag(e); });
+    ["pointerup", "pointercancel"].forEach(function (n) { st.addEventListener(n, function () { down = false; }); });
+    hd.forEach(function (h, k) { bindDividerKeys(h, function () { return d[k]; }, function (v) { move(k, v); }); });
+    function refit() { if (touched || !b) fit(); else start(); }
+    new ResizeObserver(refit).observe(st);
+    if (document.fonts) document.fonts.ready.then(refit);
+    SC.forEach(function (q, i) {
+      var o = document.createElement("button"); o.type = "button"; o.setAttribute("aria-label", q.scene + ", " + q.base); o.title = q.scene;
+      o.addEventListener("click", function () { go(i, i > cur ? 1 : -1); });
+      dots.push(o); nav.querySelector(".pg-d").appendChild(o);
+    });
+    nav.querySelector(".pg-p").addEventListener("click", function () { go(cur - 1, -1); });
+    nav.querySelector(".pg-n").addEventListener("click", function () { go(cur + 1, 1); });
+    mark(0); place();
+  }
+  // d: where the two bars start, m: the same on phones
+  carousel("qc", "assets/compare/", [                                      // test views of the paper's qualitative figure
+    { scene: "counter", base: "Mip-Splatting", d: [.15, .44], m: [.27, .67] },
+    { scene: "bonsai", base: "ResGS", d: [.28, .72] },
+    { scene: "kitchen", base: "Scaffold-GS", d: [.50, .79] },
+    { scene: "bicycle", base: "3DGS", d: [.31, .61] },
+    { scene: "room", base: "SSS", d: [.12, .40] },
+    { scene: "train", base: "AuGS", d: [.12, .40] }
+  ]);
+  carousel("nv", "assets/novel/", [                                        // novel-view orbits
+    { scene: "garden", base: "3DGS", d: [.28, .72], video: true },
+    { scene: "counter", base: "Mip-Splatting", d: [1 / 3, 2 / 3], video: true },
+    { scene: "drjohnson", base: "IBGS", d: [.28, .72], video: true }
+  ]);
+
+  (function () {                                                           // PSNR arrows, paper Table 1
+    var DS = ["Mip-NeRF360", "Tanks&Temples", "Deep Blending"];
+    var ROWS = [                                                           // [backbone, [base, ours] x 3]
+      ["3DGS", [29.38, 30.04], [23.89, 24.17], [29.77, 29.94]],
+      ["Scaffold-GS", [29.58, 30.19], [24.17, 24.97], [30.32, 30.52]],
+      ["Mip-Splatting", [29.58, 30.15], [23.76, 24.21], [29.40, 29.49]],
+      ["IBGS", [30.20, 30.39], [24.82, 25.03], [29.97, 30.20]],
+      ["SSS", [29.92, 30.41], [24.78, 25.24], [30.16, 30.49]],
+      ["3DGS-MCMC", [29.85, 30.54], [24.61, 25.23], [29.89, 30.28]],
+      ["DBS (30k)", [30.05, 30.61], [24.65, 25.35], [29.78, 30.27]],
+      ["AuGS", [30.63, 30.75], [25.13, 25.39], [30.11, 30.17]],
+      ["ResGS", [29.98, 30.80], [24.28, 25.07], [29.85, 30.55]]
+    ];
+    var DOM = [[29.2, 30.9], [23.7, 25.4], [29.2, 30.9]];                  // same 1.7 dB span in every panel
+    var host = document.getElementById("db"), tabsEl = document.getElementById("db-tabs"), active = 0, NS = "http://www.w3.org/2000/svg";
+    var tip = document.createElement("div"); tip.className = "db-tip"; host.appendChild(tip);
+    function el(tag, attrs, parent, text) {
+      var e = document.createElementNS(NS, tag);
+      for (var k in attrs) e.setAttribute(k, attrs[k]);
+      if (text !== undefined) e.textContent = text;
+      if (parent) parent.appendChild(e);
+      return e;
+    }
+    function fmt(v) { return v.toFixed(2); }
+    function rootScale() { return parseFloat(getComputedStyle(document.documentElement).fontSize) / 16; }   // chart: 16 px-root units, scaled by the viewBox
+    function draw() {
+      var old = host.querySelector("svg"); if (old) old.remove();
+      var scale = rootScale(), W = host.clientWidth / scale, three = host.clientWidth >= 760, panels = three ? [0, 1, 2] : [active];
+      tabsEl.style.display = three ? "none" : "";
+      host.previousElementSibling.style.paddingLeft = three ? 104 * scale + "px" : "";   // the legend is centred on the panels, not on the backbone names
+      var labW = W < 360 ? 88 : 104, deltaW = 44, gap = three ? 40 : 0, top = three ? 36 : 8, rowH = 30, bottom = 48;
+      var pw = (W - labW - gap * (panels.length - 1)) / panels.length, plotW = pw - deltaW;
+      var H = top + rowH * ROWS.length + bottom;
+      var svg = el("svg", { width: W * scale, height: H * scale, viewBox: "0 0 " + W + " " + H, role: "group" });
+      ROWS.forEach(function (r, i) { el("text", { x: 0, y: top + rowH * i + rowH / 2 + 4.5, class: "rl" }, svg, r[0]); });
+      panels.forEach(function (d, k) {
+        var x0 = labW + k * (pw + gap), lo = DOM[d][0], hi = DOM[d][1];
+        function X(v) { return x0 + 6 + (v - lo) / (hi - lo) * (plotW - 12); }
+        if (three) {                                                         // name and rule over the whole panel, gains included, as in a paper table
+          el("text", { x: x0 + pw / 2, y: 14, "text-anchor": "middle", class: "pn" }, svg, DS[d]);
+          el("line", { x1: x0, x2: x0 + pw, y1: 24.5, y2: 24.5, class: "hr" }, svg);
+        }
+        el("text", { x: x0 + plotW / 2, y: H - 6, "text-anchor": "middle", class: "ax" }, svg, "PSNR (dB)");
+        for (var t = Math.ceil(lo * 2) / 2; t <= hi + 1e-9; t += 0.5) {
+          var gx = X(t);
+          el("line", { x1: gx, x2: gx, y1: top - 4, y2: top + rowH * ROWS.length, class: "grid" }, svg);
+          el("text", { x: gx, y: H - 28, "text-anchor": "middle", class: "tk" }, svg, t.toFixed(1));
+        }
+        ROWS.forEach(function (r, i) {
+          var v = r[d + 1], cy = top + rowH * i + rowH / 2;
+          var g = el("g", { class: "row", tabindex: "-1", role: "img",
+            "aria-label": r[0] + ", " + DS[d] + ": " + fmt(v[0]) + " to " + fmt(v[1]) + " dB" }, svg);
+          var hit = el("rect", { x: x0, y: cy - rowH / 2, width: pw, height: rowH, rx: 2, class: "hit" }, g);
+          var xb = X(v[0]), xo = X(v[1]), end = xo - 6, back = end - 6, head = back >= xb + 4;      // equal dots on the two values, triangle touching the second
+          el("path", { d: "M" + xb + " " + cy + "H" + (head ? back + 1 : xo), class: "link" }, g);
+          el("circle", { cx: xb, cy: cy, r: 4.4, class: "b" }, g);
+          if (head) el("path", { d: "M" + end + " " + cy + "L" + back + " " + (cy - 3.25) + "V" + (cy + 3.25) + "Z", class: "o" }, g);   // short gain: no room, dots only
+          el("circle", { cx: xo, cy: cy, r: 4.4, class: "o" }, g);
+          el("text", { x: x0 + plotW + deltaW, y: cy + 4.5, "text-anchor": "end", class: "dl" }, g, "+" + fmt(v[1] - v[0]));
+          function on(e) {
+            g.classList.add("on");
+            tip.innerHTML = "<b>" + r[0] + "</b> · " + DS[d].replace("&", "&amp;") + "<br>" + fmt(v[0]) + " → " + fmt(v[1]) + " dB (+" + fmt(v[1] - v[0]) + ")";
+            tip.style.display = "block";
+            var hb = host.getBoundingClientRect(), tw = tip.offsetWidth;
+            var left = Math.min(Math.max(0, (X(v[1]) + 10) * scale), W * scale - tw);
+            tip.style.left = left + "px"; tip.style.top = ((cy - rowH / 2 - 2) * scale - tip.offsetHeight) + "px";
+          }
+          function off() { g.classList.remove("on"); tip.style.display = "none"; }
+          g.addEventListener("pointerenter", on); g.addEventListener("pointerleave", off);
+          g.addEventListener("pointerdown", on);
+        });
+      });
+      host.insertBefore(svg, tip);
+    }
+    tabs(tabsEl, DS, function (i) { active = i; draw(); }, 0);
+    new ResizeObserver(draw).observe(host);
+  })();
+
+  document.querySelector(".copy").addEventListener("click", function (e) {
+    var button = e.currentTarget, bib = button.nextElementSibling;
+    function select() { var r = document.createRange(), sel = getSelection(); r.selectNodeContents(bib); sel.removeAllRanges(); sel.addRange(r); }
+    if (!navigator.clipboard) { select(); return; }
+    navigator.clipboard.writeText(bib.innerText).then(function () {
+      button.textContent = "Copied"; setTimeout(function () { button.textContent = "Copy"; }, 1500);
+    }, select);
+  });
+</script>
+<script id="orbit-js">
+  // Looping layer orbit: loads near the screen, plays only while visible, a click / tap / Space / Enter pauses it.
+  // If the browser refuses autoplay (e.g. iOS Low Power Mode) the still and the play mark stay until a tap.
+  (function () {
+    var st = document.getElementById("orb"), v = st.querySelector("video"), phone = matchMedia("(max-width: 759px)");
+    var near = false, visible = false, held = matchMedia("(prefers-reduced-motion: reduce)").matches;   // reduced motion: waits for a tap
+    function mark(paused) {
+      st.classList.toggle("held", paused);
+      st.setAttribute("aria-label", (paused ? "Play" : "Pause") + ": Layer 0, Layer 1 and their sum on the same camera orbit");
+    }
+    function play() {
+      if (!near || !visible || held) return;
+      v.play().catch(function (e) { if (e.name === "NotAllowedError") { held = true; mark(true); } });
+    }
+    function load() { if (near) { st.classList.remove("on"); v.src = v.getAttribute(phone.matches ? "data-m" : "data-pc"); play(); } }
+    function toggle() { held = !held; mark(held); if (held) v.pause(); else play(); }
+    v.muted = true; st.tabIndex = 0; st.setAttribute("role", "button"); mark(held);
+    v.addEventListener("playing", function () { st.classList.add("on"); });
+    st.addEventListener("click", toggle);
+    st.addEventListener("keydown", function (e) {
+      if ((e.key !== " " && e.key !== "Enter") || e.repeat) return;
+      e.preventDefault(); toggle();
+    });
+    phone.addEventListener("change", load);
+    function wake() { if (!near) { near = true; st.querySelector("img").loading = "eager"; v.preload = "auto"; load(); } }
+    new IntersectionObserver(function (es, o) { if (es[0].isIntersecting) { o.disconnect(); wake(); } }, { rootMargin: "800px 0px" }).observe(st);
+    new IntersectionObserver(function (es) {
+      visible = es[es.length - 1].isIntersecting;
+      if (visible) { VIEW = v; play(); } else { if (VIEW === v) VIEW = null; v.pause(); }
+    }).observe(st);
+    prefetch(1, function () { wake(); return whole(v); });
+  })();
+</script>
+</body>
+</html>
