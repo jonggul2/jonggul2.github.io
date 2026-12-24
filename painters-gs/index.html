@@ -145,7 +145,7 @@
     .pg-d button:hover::before { background: var(--muted); } .pg-d button[aria-current]::before { background: var(--text); }
     @media (min-width: 1100px) { .pg-a { grid-area: s; } .pg-p { justify-self: start; margin-left: -3.5rem; } .pg-n { justify-self: end; margin-right: -3.5rem; } }
     .media-status { font-size: .875rem; color: var(--muted); text-align: center; }
-    .media-status:not(:empty) { margin-top: .4rem; }
+    .media-status { position: relative; top: .4rem; height: 0; }   /* takes no space: the content below must not jump */
 
     /* PSNR gains: baseline -> + Painter's GS */
     .legend-row { display: flex; max-width: var(--text-w); margin-inline: auto; justify-content: center; gap: .5rem; font-size: .875rem; color: var(--text); margin-bottom: .875rem; }
@@ -555,10 +555,12 @@
     function show(i, dir) {                                                // swap the three panels together, after all decode
       var q = SC[i], n = ++req, ia = new Image(), il = new Image(), ib = new Image(), base = folder + q.scene;
       st.setAttribute("aria-busy", "true");
-      status.textContent = "Loading " + q.scene + "…";
+      status.textContent = "";
+      var slow = setTimeout(function () { if (n === req) status.textContent = "Loading " + q.scene + "…"; }, 400);   // only when it is really slow
       ia.className = "qc-a"; il.className = "qc-l"; ib.className = "qc-b"; ia.decoding = il.decoding = ib.decoding = "async";
       ia.src = base + "_base.webp"; il.src = base + "_l1.webp"; ib.src = base + "_ours.webp";
       return Promise.all([ia.decode(), il.decode(), ib.decode()]).then(function () {
+        clearTimeout(slow);
         if (n !== req) return;
         stopClip();
         var old = [].slice.call(st.querySelectorAll("img, .qc-v"));
@@ -579,6 +581,7 @@
           ["_base", "_l1", "_ours"].forEach(function (x) { new Image().src = p + x + ".webp"; });
         });
       }, function () {
+        clearTimeout(slow);
         if (n !== req) return;
         st.removeAttribute("aria-busy");
         status.textContent = q.scene + " could not load.";
