@@ -46,7 +46,7 @@
   }
 })();
 
-// The 4 × 5 sheet contains source frames 30–46. Frame 47 is the static poster.
+// The 4 × 3 sheet contains source frames 30–41. Frame 42 is the static poster.
 document.querySelectorAll('.training').forEach(function (player) {
   const canvas = player.querySelector('canvas');
   const ctx = canvas.getContext('2d');
@@ -56,7 +56,7 @@ document.querySelectorAll('.training').forEach(function (player) {
   const fill = player.querySelector('.training-track div');
   const sheet = new Image();
   sheet.src = player.dataset.frames;
-  const lead = 300, duration = 277, loop = lead + duration + 1500;
+  const lead = 300, duration = 199, loop = lead + duration + 1500;
   let visible = false, request, start, previous, lastTime;
 
   function tick() {
@@ -64,7 +64,7 @@ document.querySelectorAll('.training').forEach(function (player) {
     if (start === undefined) start = now;
     const elapsed = Math.min(duration, Math.max(0, (now - start) % loop - lead));
     const done = elapsed === duration;
-    const frame = done ? 17 : Math.floor(elapsed * 60 / 1000);
+    const frame = done ? 12 : Math.floor(elapsed * 60 / 1000);
     if (frame !== previous) {
       if (!done) {
         const {width, height} = canvas;
